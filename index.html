@@ -43,44 +43,11 @@
         @keyframes spinRing {
             to { transform: rotate(360deg); }
         }
-
-        #global-loader-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            background: rgba(15, 23, 42, 0.72);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 1;
-            transition: opacity 0.2s ease;
-        }
-        #global-loader-overlay.loader-hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-        .loader-spinner {
-            width: 52px;
-            height: 52px;
-            border: 5px solid rgba(255, 255, 255, 0.22);
-            border-top-color: #facc15;
-            border-radius: 50%;
-            animation: spinRing 0.75s linear infinite;
-        }
-        @keyframes spinRing {
-            to { transform: rotate(360deg); }
-        }
     </style>
 </head>
 <body class="bg-slate-900 font-sans">
-    <!-- FULL SCREEN SPINNER OVERLAY (NO TEXT) -->
-    <div id="global-loader-overlay" aria-hidden="true">
-        <div class="loader-spinner"></div>
-    </div>
-
-    <!-- FULL SCREEN SPINNER OVERLAY (NO TEXT) -->
-    <div id="global-loader-overlay" aria-hidden="true">
+    <!-- FULL SCREEN SPINNER OVERLAY (single instance only) -->
+    <div id="global-loader-overlay" class="loader-hidden" aria-hidden="true">
         <div class="loader-spinner"></div>
     </div>
 
@@ -362,13 +329,12 @@
         let __loaderSafetyTimer = null;
         function showScreenLoader() {
             __loaderCount++;
-            const el = document.getElementById('global-loader-overlay');
-            if (el) el.classList.remove('loader-hidden');
+            document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.remove('loader-hidden'));
             clearTimeout(__loaderSafetyTimer);
             __loaderSafetyTimer = setTimeout(() => {
                 __loaderCount = 0;
                 forceHideScreenLoader();
-            }, 12000);
+            }, 8000);
         }
         function hideScreenLoader() {
             __loaderCount = Math.max(0, __loaderCount - 1);
@@ -379,17 +345,13 @@
         function forceHideScreenLoader() {
             __loaderCount = 0;
             clearTimeout(__loaderSafetyTimer);
-            const el = document.getElementById('global-loader-overlay');
-            if (el) el.classList.add('loader-hidden');
+            document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.add('loader-hidden'));
         }
         window.addEventListener('DOMContentLoaded', () => {
-            showScreenLoader();
+            forceHideScreenLoader();
             window.addEventListener('load', () => {
-                setTimeout(hideScreenLoader, 250);
+                forceHideScreenLoader();
             });
-        });
-        window.addEventListener('beforeunload', () => {
-            showScreenLoader();
         });
 
         const firebaseConfig = {
@@ -425,7 +387,7 @@
         async function signInHeadPanel() {
             showScreenLoader();
             const msgEl = document.getElementById('head-auth-msg');
-            msgEl.classList.add('hidden');
+            if (msgEl) msgEl.classList.add('hidden');
             const provider = new firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
             try {
@@ -433,67 +395,94 @@
                 const email = (res.user?.email || '').toLowerCase();
                 if (email !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
                     await auth.signOut();
-                    msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
+                    if (msgEl) {
+                        msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
+                        msgEl.classList.remove('hidden');
+                    }
+                    forceHideScreenLoader();
+                }
+                // Authorized user: onAuthStateChanged will open panel and hide loader.
+            } catch (e) {
+                if (msgEl) {
+                    msgEl.innerText = "Sign-In Error: " + (e.message || 'Google login failed');
                     msgEl.classList.remove('hidden');
                 }
-            } catch (e) {
-                msgEl.innerText = "Sign-In Error: " + e.message;
-                msgEl.classList.remove('hidden');
+                forceHideScreenLoader();
             }
         }
 
         function closeAdminModal() {
-            showScreenLoader();
-            auth.signOut();
+            forceHideScreenLoader();
+            auth.signOut().finally(() => forceHideScreenLoader());
         }
 
         auth.onAuthStateChanged(async (user) => {
             showScreenLoader();
             try {
-            const msgEl = document.getElementById('head-auth-msg');
-            if (user && (user.email || '').toLowerCase() === AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-                document.getElementById('head-signin-screen').classList.add('hidden');
-                document.getElementById('head-panel-wrapper').classList.remove('hidden');
-                try {
-                    const snap = await db.doc(SCHOOL_DOC).get();
-                    if (snap.exists && snap.data()?.data) {
-                        Object.entries(snap.data().data).forEach(([k, v]) => {
-                            if (LOCAL_PREFIXES.some(p => k.startsWith(p)) && typeof v === 'string') {
-                                localStorage.setItem(k, v);
-                            }
-                        });
-                        students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
-                        attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
-                        pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
-                        studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
-                        teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
-                        studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
-                        studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
-                        schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
-                        absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
+                const msgEl = document.getElementById('head-auth-msg');
+                if (user && (user.email || '').toLowerCase() === AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+                    document.getElementById('head-signin-screen').classList.add('hidden');
+                    document.getElementById('head-panel-wrapper').classList.remove('hidden');
+                    try {
+                        const snap = await db.doc(SCHOOL_DOC).get();
+                        if (snap.exists && snap.data()?.data) {
+                            Object.entries(snap.data().data).forEach(([k, v]) => {
+                                if (LOCAL_PREFIXES.some(p => k.startsWith(p)) && typeof v === 'string') {
+                                    localStorage.setItem(k, v);
+                                }
+                            });
+                            students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
+                            attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
+                            pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
+                            studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
+                            teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
+                            studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
+                            studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
+                            schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
+                            absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
+                            editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
+                            extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
+                        }
+                    } catch (e) {
+                        console.warn('Cloud data load skipped:', e);
                     }
-                } catch (e) { console.error(e); }
-                populateAdminClassFilterDropdown();
-                updatePendingBadges();
-                renderStudentApprovalRequests();
-                renderStudentComplaints();
-                renderAbsentCallTracker();
-                renderSchoolCircularsList();
-                renderStudentLeaveRequests();
-                renderTeacherLeaveRequests();
-                renderTeacherApprovals();
-                renderAdminRequests();
-            } else {
-                if (user) {
-                    await auth.signOut();
-                    msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
-                    msgEl.classList.remove('hidden');
+                    try {
+                        populateAdminClassFilterDropdown();
+                        updatePendingBadges();
+                        renderStudentApprovalRequests();
+                        renderStudentComplaints();
+                        renderAbsentCallTracker();
+                        renderSchoolCircularsList();
+                        renderStudentLeaveRequests();
+                        renderTeacherLeaveRequests();
+                        await renderTeacherApprovals();
+                        renderAdminRequests();
+                        // Restore settings fields
+                        const pinHours = localStorage.getItem('sps_cleanup_hours') || '24';
+                        const hoursEl = document.getElementById('cleanup-hours-select');
+                        if (hoursEl) hoursEl.value = pinHours;
+                        const signEl = document.getElementById('admin-sign-name');
+                        if (signEl) signEl.value = localStorage.getItem('sps_admin_signature_name') || 'MD EHTESAB (HEADMASTER)';
+                    } catch (uiErr) {
+                        console.warn('Head panel UI init warning:', uiErr);
+                    }
+                } else {
+                    if (user) {
+                        await auth.signOut();
+                        if (msgEl) {
+                            msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
+                            msgEl.classList.remove('hidden');
+                        }
+                    }
+                    document.getElementById('head-panel-wrapper').classList.add('hidden');
+                    document.getElementById('head-signin-screen').classList.remove('hidden');
                 }
+            } catch (routeErr) {
+                console.error('Head panel auth route error:', routeErr);
                 document.getElementById('head-panel-wrapper').classList.add('hidden');
                 document.getElementById('head-signin-screen').classList.remove('hidden');
-            }
             } finally {
-                hideScreenLoader();
+                forceHideScreenLoader();
             }
         });
 
@@ -604,29 +593,68 @@
         async function approveTeacherRegistration(uid) {
             if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster शिक्षक को approve कर सकता है।');
             if (!confirm('क्या आप इस शिक्षक का रजिस्ट्रेशन Approve करना चाहते हैं?')) return;
+            showScreenLoader();
             try {
-                await db.collection('teacher_profiles').doc(uid).update({
+                const ref = db.collection('teacher_profiles').doc(uid);
+                const snap = await ref.get();
+                const t = snap.exists ? (snap.data() || {}) : {};
+                await ref.update({
                     status: 'APPROVED',
                     approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    approvedBy: auth.currentUser.email
+                    approvedBy: auth.currentUser.email,
+                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    reviewedBy: auth.currentUser.uid
                 });
-                showUniquePopup('success', 'Teacher Approved', 'शिक्षक का रजिस्ट्रेशन सफलतापूर्वक Approve हो गया है।');
+                // Keep local teacher list in sync so main portal can use it after cloud pull.
+                let teachersList = JSON.parse(localStorage.getItem('smart_school_teachers') || '[]');
+                if (!teachersList.some(x => x.uid === uid)) {
+                    teachersList.push({
+                        uid,
+                        teacherId: t.teacherId || '',
+                        name: String(t.name || t.teacherName || 'TEACHER').toUpperCase(),
+                        subject: String(t.subject || '').toUpperCase(),
+                        phone: t.phone || t.mobile || '',
+                        email: t.email || '',
+                        photoURL: t.photoURL || '',
+                        joiningDate: t.joiningDate || '',
+                        assignedClass: t.assignedClass || t.className || t.class || '',
+                        status: 'APPROVED'
+                    });
+                    localStorage.setItem('smart_school_teachers', JSON.stringify(teachersList));
+                }
+                if (typeof syncHeadCloud === 'function') await syncHeadCloud();
+                showUniquePopup('success', 'Teacher Approved', 'शिक्षक Approve हो गया। अब वो Google login करके Dashboard खोल सकते हैं।');
                 await renderTeacherApprovals();
-            } catch (err) { console.error(err); alert('Approve नहीं हुआ: ' + (err.message || 'Firestore error')); }
+                updatePendingBadges();
+            } catch (err) {
+                console.error(err);
+                alert('Approve नहीं हुआ: ' + (err.message || 'Firestore error'));
+            } finally {
+                forceHideScreenLoader();
+            }
         }
 
         async function rejectTeacherRegistration(uid) {
             if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster आवेदन reject कर सकता है।');
             if (!confirm('क्या आप इस शिक्षक का आवेदन Reject करना चाहते हैं?')) return;
+            showScreenLoader();
             try {
                 await db.collection('teacher_profiles').doc(uid).update({
                     status: 'REJECTED',
                     rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    rejectedBy: auth.currentUser.email
+                    rejectedBy: auth.currentUser.email,
+                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    reviewedBy: auth.currentUser.uid
                 });
                 showUniquePopup('success', 'Request Rejected', 'शिक्षक का आवेदन Reject कर दिया गया है।');
                 await renderTeacherApprovals();
-            } catch (err) { console.error(err); alert('Reject नहीं हुआ: ' + (err.message || 'Firestore error')); }
+                updatePendingBadges();
+            } catch (err) {
+                console.error(err);
+                alert('Reject नहीं हुआ: ' + (err.message || 'Firestore error'));
+            } finally {
+                forceHideScreenLoader();
+            }
         }
 
         function renderStudentApprovalRequests() {
@@ -682,27 +710,162 @@
         function renderSchoolCircularsList() {
             document.getElementById('admin-circulars-list').innerHTML = schoolCirculars.map(c=>`<div class="p-2 border rounded-xl text-xs"><b>${c.title}</b>: ${c.msg}</div>`).join('') || 'No circulars';
         }
-        function renderStudentLeaveRequests() {
-            document.getElementById('admin-leave-list').innerHTML = studentLeaveRequests.filter(l=>l.status==='PENDING').map((l,i)=>`<div class="p-3 border rounded-2xl text-xs"><b>${l.name}</b> (${l.fromDate} - ${l.toDate}): ${l.reason} <button onclick="studentLeaveRequests[${i}].status='APPROVED';localStorage.setItem('sps_student_leaves',JSON.stringify(studentLeaveRequests));syncHeadCloud();renderStudentLeaveRequests();" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button></div>`).join('') || 'No pending leaves';
-        }
-        function renderTeacherLeaveRequests() {
-            document.getElementById('admin-teacher-leave-list').innerHTML = teacherLeaveRequests.filter(l=>l.status==='PENDING').map((l,i)=>`<div class="p-3 border rounded-2xl text-xs"><b>${l.name}</b> (${l.fromDate} - ${l.toDate}): ${l.reason} <button onclick="teacherLeaveRequests[${i}].status='APPROVED';localStorage.setItem('sps_teacher_leaves',JSON.stringify(teacherLeaveRequests));syncHeadCloud();renderTeacherLeaveRequests();" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button></div>`).join('') || 'No pending teacher leaves';
-        }
         function renderAdminRequests() {
-            document.getElementById('admin-req-list').innerHTML = pendingRequests.filter(r=>r.status==='PENDING').map((r,i)=>`<div class="p-3 border rounded-2xl text-xs">Time Extension until <b>${r.targetTime}</b>: ${r.reason} <button onclick="pendingRequests[${i}].status='APPROVED';localStorage.setItem('sps_pending_requests',JSON.stringify(pendingRequests));syncHeadCloud();renderAdminRequests();" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button></div>`).join('') || 'No pending requests';
+            const pending = pendingRequests
+                .map((r, realIndex) => ({ r, realIndex }))
+                .filter(x => x.r.status === 'PENDING' || !x.r.status);
+            document.getElementById('admin-req-list').innerHTML = pending.length
+                ? pending.map(({ r, realIndex }) => `<div class="p-3 border rounded-2xl text-xs">Time Extension until <b>${r.targetTime || '-'}</b>: ${r.reason || ''} <button onclick="approveTimeExtensionRequest(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button></div>`).join('')
+                : 'No pending requests';
         }
+
+        function approveTimeExtensionRequest(realIndex) {
+            if (!pendingRequests[realIndex]) return;
+            pendingRequests[realIndex].status = 'APPROVED';
+            const targetDate = pendingRequests[realIndex].date || getTodayDateString();
+            if (pendingRequests[realIndex].targetTime) {
+                extendedTimeLimits[targetDate] = pendingRequests[realIndex].targetTime;
+                localStorage.setItem('sps_extended_time_limits', JSON.stringify(extendedTimeLimits));
+            }
+            localStorage.setItem('sps_pending_requests', JSON.stringify(pendingRequests));
+            syncHeadCloud();
+            updatePendingBadges();
+            renderAdminRequests();
+            showUniquePopup('success', 'Time Extended', 'अटेंडेंस समय सीमा approve कर दी गई।');
+        }
+
+        function openAdmissionAdminFromHeadmaster() {
+            showUniquePopup('success', 'Admissions', 'Admission applications मुख्य School Portal (index.html) से sync होकर यहाँ Student Requests / cloud data में दिखते हैं। Teacher Approvals टैब से नए शिक्षकों को Approve करें।');
+            switchAdminTab('student-approvals');
+        }
+
+        function downloadApprovedStudentsReportPDF() {
+            const selectedClassFilter = (document.getElementById('admin-class-filter-select')?.value || 'ALL').toUpperCase().trim();
+            const approvedList = studentApprovalRequests.filter(r => {
+                const isApproved = r.status === 'APPROVED';
+                const s = r.student || {};
+                const matchesClass = selectedClassFilter === 'ALL' || String(s.className || '').toUpperCase().trim() === selectedClassFilter;
+                return isApproved && matchesClass;
+            });
+            if (!approvedList.length) {
+                return showUniquePopup('success', 'No Data', 'चयनित class के लिए कोई approved student report नहीं मिली।');
+            }
+            const rows = approvedList.map((req, idx) => {
+                const s = req.student || {};
+                return `<tr><td>${idx + 1}</td><td>${req.appNumber || '-'}</td><td>${s.name || '-'}</td><td>${s.className || '-'}</td><td>${s.roll || '-'}</td><td>${s.parentName || '-'} (${s.parentPhone || '-'})</td></tr>`;
+            }).join('');
+            const w = window.open('', '_blank');
+            w.document.write(`<!DOCTYPE html><html><head><title>Approved Students</title>
+                <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#4338ca;color:#fff}</style>
+                </head><body><h2>Smart Public School - Approved Students</h2>
+                <p>Class: <b>${selectedClassFilter}</b> | ${new Date().toLocaleString()}</p>
+                <table><thead><tr><th>#</th><th>App No</th><th>Name</th><th>Class</th><th>Roll</th><th>Parent</th></tr></thead><tbody>${rows}</tbody></table>
+                <script>window.onload=function(){window.print()}<\/script></body></html>`);
+            w.document.close();
+        }
+
+        function saveNewAdminPin() {
+            const newPin = (document.getElementById('new-admin-pin')?.value || '').trim();
+            if (newPin.length < 3) return showUniquePopup('success', 'Invalid PIN', 'PIN कम से कम 3-4 अंकों का होना चाहिए।');
+            localStorage.setItem('sps_admin_pin', newPin);
+            document.getElementById('new-admin-pin').value = '';
+            syncHeadCloud();
+            showUniquePopup('success', 'PIN Saved', 'Headmaster PIN सफलतापूर्वक सेव हो गया।');
+        }
+
+        function saveAdminSignatureName() {
+            const signName = (document.getElementById('admin-sign-name')?.value || '').trim().toUpperCase();
+            if (!signName) return showUniquePopup('success', 'Name Required', 'Digital signature name दर्ज करें।');
+            localStorage.setItem('sps_admin_signature_name', signName);
+            syncHeadCloud();
+            showUniquePopup('success', 'Signature Saved', 'Digital signature name सेव हो गया।');
+        }
+
+        function saveCleanupSettings() {
+            const hours = document.getElementById('cleanup-hours-select')?.value || '24';
+            localStorage.setItem('sps_cleanup_hours', hours);
+            syncHeadCloud();
+            showUniquePopup('success', 'Settings Updated', `Auto-remove timer ${hours} hours पर सेट हो गया।`);
+        }
+
+        function forceCleanExpiredNow() {
+            const hours = parseInt(localStorage.getItem('sps_cleanup_hours') || '24', 10);
+            const limitMs = hours * 60 * 60 * 1000;
+            const now = Date.now();
+            studentApprovalRequests = studentApprovalRequests.filter(req => {
+                if (req.status === 'APPROVED' && req.approvedAt && (now - req.approvedAt > limitMs)) return false;
+                return true;
+            });
+            localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+            syncHeadCloud();
+            updatePendingBadges();
+            renderStudentApprovalRequests();
+            showUniquePopup('success', 'Cleanup Done', 'पुरानी / expired requests साफ़ कर दी गईं।');
+        }
+
+        function renderStudentLeaveRequests() {
+            const pending = studentLeaveRequests
+                .map((l, realIndex) => ({ l, realIndex }))
+                .filter(x => x.l.status === 'PENDING');
+            document.getElementById('admin-leave-list').innerHTML = pending.length
+                ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs"><b>${l.name || ''}</b> (${l.fromDate || ''} - ${l.toDate || ''}): ${l.reason || ''} <button onclick="approveStudentLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button> <button onclick="rejectStudentLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1">Reject</button></div>`).join('')
+                : 'No pending leaves';
+        }
+        function approveStudentLeave(i) {
+            if (!studentLeaveRequests[i]) return;
+            studentLeaveRequests[i].status = 'APPROVED';
+            localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
+            syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
+            showUniquePopup('success', 'Leave Approved', 'Student leave approve हो गई।');
+        }
+        function rejectStudentLeave(i) {
+            if (!studentLeaveRequests[i]) return;
+            studentLeaveRequests[i].status = 'REJECTED';
+            localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
+            syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
+        }
+
+        function renderTeacherLeaveRequests() {
+            const pending = teacherLeaveRequests
+                .map((l, realIndex) => ({ l, realIndex }))
+                .filter(x => x.l.status === 'PENDING');
+            document.getElementById('admin-teacher-leave-list').innerHTML = pending.length
+                ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs"><b>${l.name || ''}</b> (${l.fromDate || ''} - ${l.toDate || ''}): ${l.reason || ''} <button onclick="approveTeacherLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button> <button onclick="rejectTeacherLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1">Reject</button></div>`).join('')
+                : 'No pending teacher leaves';
+        }
+        function approveTeacherLeave(i) {
+            if (!teacherLeaveRequests[i]) return;
+            teacherLeaveRequests[i].status = 'APPROVED';
+            localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
+            syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
+            showUniquePopup('success', 'Teacher Leave Approved', 'Teacher leave approve हो गई।');
+        }
+        function rejectTeacherLeave(i) {
+            if (!teacherLeaveRequests[i]) return;
+            teacherLeaveRequests[i].status = 'REJECTED';
+            localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
+            syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
+        }
+
         async function syncHeadCloud() {
+            if (!auth.currentUser) return;
             showScreenLoader();
             try {
-            if (!auth.currentUser) return;
-            const data = {};
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k && LOCAL_PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k);
-            }
-            await db.doc(SCHOOL_DOC).set({ schoolName: 'Smart Public School Andharkotha', data, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser.email }, { merge: true });
+                const data = {};
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && LOCAL_PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k);
+                }
+                await db.doc(SCHOOL_DOC).set({
+                    schoolName: 'Smart Public School Andharkotha',
+                    data,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedBy: auth.currentUser.email
+                }, { merge: true });
+            } catch (err) {
+                console.warn('syncHeadCloud failed:', err);
             } finally {
-                hideScreenLoader();
+                forceHideScreenLoader();
             }
         }
     </script>
@@ -732,10 +895,12 @@
       if (cloudData.sps_cleanup_hours) {
         const el = document.getElementById('cleanup-hours-select');
         if (el) el.value = cloudData.sps_cleanup_hours;
+        localStorage.setItem('sps_cleanup_hours', cloudData.sps_cleanup_hours);
       }
       if (cloudData.sps_admin_signature_name) {
         const el = document.getElementById('admin-sign-name');
         if (el) el.value = cloudData.sps_admin_signature_name;
+        localStorage.setItem('sps_admin_signature_name', cloudData.sps_admin_signature_name);
       }
       populateAdminClassFilterDropdown();
       updatePendingBadges();
@@ -746,8 +911,11 @@
       renderStudentLeaveRequests();
       renderTeacherLeaveRequests();
       renderAdminRequests();
+      if (typeof renderTeacherApprovals === 'function') renderTeacherApprovals();
+    } catch (pullErr) {
+      console.warn('pullDirectFromFirestore failed:', pullErr);
     } finally {
-      hideScreenLoader();
+      forceHideScreenLoader();
     }
   }
 
@@ -767,8 +935,8 @@
         sps_student_complaints: JSON.stringify(studentComplaints),
         sps_school_circulars: JSON.stringify(schoolCirculars),
         sps_absent_call_records: JSON.stringify(absentCallRecords),
-        sps_cleanup_hours: document.getElementById('cleanup-hours-select')?.value || '24',
-        sps_admin_signature_name: (document.getElementById('admin-sign-name')?.value || 'MD EHTESAB (HEADMASTER)').toUpperCase()
+        sps_cleanup_hours: document.getElementById('cleanup-hours-select')?.value || localStorage.getItem('sps_cleanup_hours') || '24',
+        sps_admin_signature_name: (document.getElementById('admin-sign-name')?.value || localStorage.getItem('sps_admin_signature_name') || 'MD EHTESAB (HEADMASTER)').toUpperCase()
       };
       await DOC_REF.set({
         schoolName: 'Smart Public School Andharkotha',
@@ -776,15 +944,23 @@
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedBy: auth.currentUser.email
       }, { merge: true });
+    } catch (pushErr) {
+      console.warn('pushDirectToFirestore failed:', pushErr);
     } finally {
-      hideScreenLoader();
+      forceHideScreenLoader();
     }
   }
 
   window.syncHeadCloud = pushDirectToFirestore;
+  // Do not start another heavy loader race on auth; main handler already loads the panel.
+  // Optional quiet refresh after a short delay once head is signed in.
   auth.onAuthStateChanged((user) => {
     if (user && (user.email || '').toLowerCase() === 'bmd25403@gmail.com') {
-      pullDirectFromFirestore();
+      setTimeout(() => {
+        pullDirectFromFirestore().catch(() => forceHideScreenLoader());
+      }, 400);
+    } else {
+      forceHideScreenLoader();
     }
   });
 })();
