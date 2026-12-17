@@ -1,357 +1,623 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Headmaster Dashboard | Smart Public School Andharkotha</title>
+    <title>Headmaster Control Center | Smart Public School Andharkotha</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+
         @keyframes modalPop {
-            0% { transform: scale(0.92); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
+            0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
         }
-        .animate-pop { animation: modalPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        @keyframes spinRing { to { transform: rotate(360deg); } }
+
+        .animate-pop { animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-float { animation: floatSlow 5s ease-in-out infinite; }
+
         #global-loader-overlay {
             position: fixed; inset: 0; z-index: 9999;
-            background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
             display: flex; align-items: center; justify-content: center;
-            opacity: 1; transition: opacity 0.2s ease;
+            opacity: 1; transition: opacity 0.25s ease;
         }
         #global-loader-overlay.loader-hidden { opacity: 0; pointer-events: none; }
         .loader-spinner {
-            width: 52px; height: 52px;
-            border: 5px solid rgba(255,255,255,.22); border-top-color: #facc15;
-            border-radius: 50%; animation: spinRing .75s linear infinite;
+            width: 56px; height: 56px;
+            border: 5px solid rgba(255,255,255,.15);
+            border-top-color: #facc15;
+            border-right-color: #818cf8;
+            border-radius: 50%;
+            animation: spinRing .75s linear infinite;
+            box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
         }
-        @keyframes spinRing { to { transform: rotate(360deg); } }
+
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .menu-btn.active {
+
+        /* Glowing Buttons */
+        .glow-btn-emerald {
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.38);
+            transition: all 0.2s ease;
+        }
+        .glow-btn-emerald:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(16, 185, 129, 0.55);
+        }
+        .glow-btn-indigo {
             background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            color: #fff; box-shadow: 0 8px 20px rgba(79,70,229,.35);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.38);
+            transition: all 0.2s ease;
+        }
+        .glow-btn-indigo:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(124, 58, 237, 0.55);
+        }
+        .glow-btn-amber {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.38);
+            transition: all 0.2s ease;
+        }
+        .glow-btn-amber:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(245, 158, 11, 0.55);
+        }
+        .glow-btn-rose {
+            background: linear-gradient(135deg, #e11d48, #f43f5e);
+            box-shadow: 0 6px 20px rgba(244, 63, 94, 0.38);
+            transition: all 0.2s ease;
+        }
+        .glow-btn-rose:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(244, 63, 94, 0.55);
+        }
+
+        /* Sidebar Menu */
+        .menu-btn {
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        .menu-btn:hover {
+            background: #f1f5f9;
+            transform: translateX(3px);
+        }
+        .menu-btn.active {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #fff;
+            box-shadow: 0 10px 24px rgba(79, 70, 229, 0.38);
+            border-color: rgba(255,255,255,0.18);
         }
         .menu-btn.active .menu-icon {
-            background: rgba(255,255,255,.2); color: #fff;
+            background: rgba(255,255,255,.22);
+            color: #fff;
         }
+
+        /* Sub-tabs */
+        .subtab-btn {
+            transition: all 0.2s ease;
+        }
+        .subtab-btn.active {
+            background: linear-gradient(135deg, #0f172a, #334155);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+        }
+
+        /* Glass & Cards */
         .stat-card {
-            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            background: #ffffff;
             border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            transition: all 0.22s ease;
         }
-        #sidebar {
-            transition: transform 0.25s ease;
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.09);
         }
+        .login-bg {
+            background: radial-gradient(circle at 15% 20%, rgba(99,102,241,0.45), transparent 40%),
+                        radial-gradient(circle at 85% 80%, rgba(16,185,129,0.32), transparent 42%),
+                        radial-gradient(circle at 50% 50%, rgba(139,92,246,0.28), transparent 50%),
+                        linear-gradient(135deg, #090d1f 0%, #111827 50%, #1e1b4b 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .google-btn-glow {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255,255,255,0.6);
+            transition: all 0.2s ease;
+        }
+        .google-btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(99, 102, 241, 0.45), 0 0 0 2px #818cf8;
+        }
+
+        #sidebar { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         @media (max-width: 1023px) {
             #sidebar.mobile-closed { transform: translateX(-100%); }
         }
     </style>
 </head>
-<body class="bg-slate-100 font-sans text-slate-800">
+<body class="bg-slate-100 text-slate-800 antialiased">
+    <!-- LOADER -->
     <div id="global-loader-overlay" class="loader-hidden" aria-hidden="true">
         <div class="loader-spinner"></div>
     </div>
 
-    <!-- POPUP -->
-    <div id="dynamic-popup" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl animate-pop relative overflow-hidden">
-            <div id="popup-accent-bar" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-green-400 to-emerald-600"></div>
-            <div id="popup-icon-box" class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl">
+    <!-- DYNAMIC POPUP -->
+    <div id="dynamic-popup" class="fixed inset-0 bg-slate-950/65 backdrop-blur-md hidden flex items-center justify-center p-4 z-[9995]">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl animate-pop relative overflow-hidden border border-slate-100">
+            <div id="popup-accent-bar" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-400 to-teal-600"></div>
+            <div id="popup-icon-box" class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner">
                 <i id="popup-icon" class="fa-solid fa-check"></i>
             </div>
             <div class="space-y-1">
-                <h3 class="text-xl font-extrabold text-gray-800" id="popup-title">Operation Successful</h3>
-                <p class="text-xs font-medium text-gray-500" id="popup-desc">Done.</p>
+                <h3 class="text-xl font-black text-slate-900" id="popup-title">Operation Successful</h3>
+                <p class="text-xs font-medium text-slate-500 leading-relaxed" id="popup-desc">Done.</p>
             </div>
-            <button onclick="closeDynamicPopup()" id="popup-btn" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 rounded-2xl font-bold text-sm">ठीक है (OK)</button>
+            <button onclick="closeDynamicPopup()" id="popup-btn" class="w-full glow-btn-emerald text-white py-3.5 rounded-2xl font-black text-sm">
+                ठीक है (OK)
+            </button>
         </div>
     </div>
 
-    <!-- SIGN IN -->
-    <div id="head-signin-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-slate-900 to-violet-950">
-        <div class="w-full max-w-md">
-            <div class="text-center text-white mb-6 space-y-2">
-                <div class="inline-flex w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-300/30 items-center justify-center">
-                    <i class="fa-solid fa-user-shield text-amber-300 text-3xl"></i>
+    <!-- CT FIX / REJECT REMARK MODAL -->
+    <div id="remark-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md hidden flex items-center justify-center p-4 z-[9990]">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-pop border border-slate-100">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div class="flex items-center gap-3">
+                    <div id="remark-modal-icon" class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h3 id="remark-modal-title" class="text-base font-black text-slate-900">Class Teacher को वापस भेजें</h3>
+                        <p id="remark-modal-subtitle" class="text-[11px] text-slate-500 font-medium">गलती का कारण (Marks / Remark) लिखें</p>
+                    </div>
                 </div>
-                <h1 class="text-2xl font-black tracking-tight">Headmaster Dashboard</h1>
-                <p class="text-sm text-indigo-200">Smart Public School Andharkotha</p>
+                <button onclick="closeRemarkModal()" class="text-slate-400 hover:text-rose-500 text-xl"><i class="fa-solid fa-circle-xmark"></i></button>
             </div>
-            <div class="bg-white rounded-3xl p-6 shadow-2xl space-y-4">
-                <p class="text-xs text-center text-slate-600 font-semibold">
-                    Authorized Gmail:
-                    <span class="text-indigo-700 font-black">bmd25403@gmail.com</span>
-                </p>
-                <button onclick="signInHeadPanel()" class="w-full flex items-center justify-center gap-3 border-2 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 py-3.5 rounded-2xl text-sm font-bold transition">
-                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-                    Sign in with Google
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">त्वरित कारण चुनें (Quick Reason)</label>
+                    <select id="remark-quick-select" onchange="applyQuickRemark()" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold bg-slate-50 focus:border-indigo-500 outline-none">
+                        <option value="">-- कारण चुनें या नीचे खुद लिखें --</option>
+                        <option value="रोल नंबर मेल नहीं खा रहा (Roll Number Mismatch)">रोल नंबर मेल नहीं खा रहा</option>
+                        <option value="पिता का नाम गलत या अधूरा है (Father Name Issue)">पिता का नाम गलत या अधूरा है</option>
+                        <option value="कक्षा / सेक्शन गलत चुना गया है (Wrong Class)">कक्षा / सेक्शन गलत चुना गया है</option>
+                        <option value="मोबाइल नंबर गलत है (Invalid Phone)">मोबाइल नंबर गलत है</option>
+                        <option value="दोहरा नाम दर्ज है (Duplicate Entry)">दोहरा नाम दर्ज है</option>
+                        <option value="दस्तावेज़ / जानकारी अधूरी है (Incomplete Details)">दस्तावेज़ / जानकारी अधूरी है</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Remark / गलती का विवरण *</label>
+                    <textarea id="remark-text-input" rows="3" placeholder="यहाँ लिखें कि क्या गलती पाई गई है..." class="w-full border-2 border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium bg-white focus:border-indigo-500 outline-none"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeRemarkModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl font-bold text-xs transition">रद्द करें</button>
+                <button id="remark-confirm-btn" onclick="confirmRemarkAction()" class="flex-1 glow-btn-amber text-white py-3 rounded-2xl font-black text-xs">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> भेजें
                 </button>
-                <p id="head-auth-msg" class="text-xs text-red-600 font-bold text-center hidden"></p>
             </div>
+        </div>
+    </div>
+
+    <!-- SIGN IN SCREEN (ULTRA PREMIUM DESIGN) -->
+    <div id="head-signin-screen" class="fixed inset-0 z-40 login-bg flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md space-y-6 animate-pop">
+            <div class="text-center text-white space-y-3">
+                <div class="inline-flex w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-500 p-[2px] shadow-2xl shadow-amber-500/30 animate-float">
+                    <div class="w-full h-full rounded-[22px] bg-slate-950/90 flex items-center justify-center">
+                        <i class="fa-solid fa-user-shield text-amber-300 text-4xl"></i>
+                    </div>
+                </div>
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[10px] font-black uppercase tracking-widest mb-2">
+                        Smart Public School · Andharkotha
+                    </span>
+                    <h1 class="text-3xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-amber-200 bg-clip-text text-transparent">
+                        Headmaster Portal
+                    </h1>
+                    <p class="text-xs text-slate-300 mt-1">Secure Administrative Control Center</p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-[2rem] p-6 sm:p-7 shadow-2xl space-y-5">
+                <div class="flex items-center gap-3 bg-white/10 border border-white/10 rounded-2xl p-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Authorized Access Only</p>
+                        <p class="text-xs font-black text-white truncate">bmd25403@gmail.com</p>
+                    </div>
+                </div>
+
+                <button onclick="signInHeadPanel()" class="google-btn-glow w-full flex items-center justify-center gap-3 py-4 px-5 rounded-2xl text-sm font-black text-slate-900">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+                    <span>Sign in with Google</span>
+                    <i class="fa-solid fa-arrow-right text-indigo-600 ml-1"></i>
+                </button>
+
+                <p id="head-auth-msg" class="text-xs text-rose-200 bg-rose-500/20 border border-rose-400/30 rounded-xl p-3 font-bold text-center hidden"></p>
+
+                <div class="grid grid-cols-3 gap-2 pt-2 text-center text-[10px] text-slate-300 font-semibold">
+                    <div class="bg-white/5 rounded-xl py-2 px-1 border border-white/10"><i class="fa-solid fa-lock text-amber-300 block mb-1"></i>256-bit Auth</div>
+                    <div class="bg-white/5 rounded-xl py-2 px-1 border border-white/10"><i class="fa-solid fa-bolt text-emerald-300 block mb-1"></i>Real-time Sync</div>
+                    <div class="bg-white/5 rounded-xl py-2 px-1 border border-white/10"><i class="fa-solid fa-cloud text-sky-300 block mb-1"></i>Cloud Backup</div>
+                </div>
+            </div>
+
+            <p class="text-center text-[11px] text-slate-400 font-semibold">
+                Powered by <span class="text-amber-300 font-black">MD Ehtesab AI Studio</span> · 2026
+            </p>
         </div>
     </div>
 
     <!-- FULL DASHBOARD -->
-    <div id="head-panel-wrapper" class="hidden min-h-screen">
-        <!-- Top bar -->
-        <header class="sticky top-0 z-30 bg-slate-900 text-white px-3 sm:px-5 py-3 flex items-center justify-between gap-3 shadow-lg">
+    <div id="head-panel-wrapper" class="hidden min-h-screen flex flex-col">
+        <!-- HEADER -->
+        <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white px-3 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-xl border-b border-white/10">
             <div class="flex items-center gap-3 min-w-0">
-                <button id="menu-toggle-btn" onclick="toggleSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                <button id="menu-toggle-btn" onclick="toggleSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
                     <i class="fa-solid fa-bars"></i>
                 </button>
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 flex items-center justify-center font-black shadow-lg shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
                 <div class="min-w-0">
-                    <div class="font-black text-sm sm:text-base truncate">Headmaster Control Center</div>
-                    <div class="text-[10px] text-indigo-200 truncate">Smart Public School · Andharkotha</div>
+                    <div class="font-black text-sm sm:text-base truncate tracking-tight">Headmaster Control Center</div>
+                    <div class="text-[10px] text-indigo-200 truncate font-medium">Smart Public School · Andharkotha</div>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <span id="head-live-clock" class="hidden sm:inline text-[11px] bg-white/10 px-2.5 py-1.5 rounded-lg font-semibold"></span>
-                <button onclick="refreshAllPanels()" class="text-[11px] bg-indigo-500 hover:bg-indigo-400 px-3 py-2 rounded-xl font-bold">
+                <span id="head-live-clock" class="hidden md:inline-flex items-center gap-1.5 text-[11px] bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl font-bold text-amber-200"></span>
+                <button onclick="refreshAllPanels()" class="glow-btn-indigo text-[11px] px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5">
                     <i class="fa-solid fa-rotate"></i> <span class="hidden sm:inline">Refresh</span>
                 </button>
-                <button onclick="closeAdminModal()" class="text-[11px] bg-red-600 hover:bg-red-500 px-3 py-2 rounded-xl font-bold">
+                <button onclick="closeAdminModal()" class="glow-btn-rose text-[11px] px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5">
                     <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Logout</span>
                 </button>
             </div>
         </header>
 
-        <div class="flex min-h-[calc(100vh-56px)] relative">
-            <!-- Mobile sidebar backdrop -->
-            <div id="sidebar-backdrop" onclick="closeSidebar()" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
+        <div class="flex flex-1 relative">
+            <div id="sidebar-backdrop" onclick="closeSidebar()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-20 hidden lg:hidden"></div>
 
-            <!-- SIDE MENU -->
-            <aside id="sidebar" class="mobile-closed fixed lg:static inset-y-0 left-0 z-30 w-72 bg-white border-r border-slate-200 flex flex-col shadow-xl lg:shadow-none lg:translate-x-0 pt-[56px] lg:pt-0">
-                <div class="p-4 border-b bg-gradient-to-r from-indigo-50 to-violet-50">
-                    <div class="text-[10px] uppercase tracking-wider font-bold text-indigo-500 mb-1">Navigation Menu</div>
-                    <div class="font-black text-slate-800 text-sm">सभी Functions</div>
+            <!-- SIDEBAR -->
+            <aside id="sidebar" class="mobile-closed fixed lg:static inset-y-0 left-0 z-30 w-72 bg-white border-r border-slate-200 flex flex-col shadow-2xl lg:shadow-sm lg:translate-x-0 pt-[64px] lg:pt-0">
+                <div class="p-4 border-b bg-gradient-to-br from-indigo-50 via-white to-violet-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-black shadow">
+                            <i class="fa-solid fa-user-tie"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-black text-slate-900 text-sm truncate">Headmaster</div>
+                            <div class="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Online & Verified
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
                 <nav class="flex-1 overflow-y-auto p-3 space-y-1.5 no-scrollbar">
-                    <button class="menu-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="home" onclick="switchAdminTab('home')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center"><i class="fa-solid fa-gauge-high"></i></span>
+                    <button class="menu-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="home" onclick="switchAdminTab('home')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gauge-high"></i></span>
                         <span class="flex-1">Dashboard Home</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="teacher-approvals" onclick="switchAdminTab('teacher-approvals')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
-                        <span class="flex-1">Teacher Approvals</span>
-                        <span id="teacher-approval-count" class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="teacher-approvals" onclick="switchAdminTab('teacher-approvals')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-chalkboard-user"></i></span>
+                        <span class="flex-1">Teachers Panel</span>
+                        <span id="teacher-approval-count" class="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">0</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="student-approvals" onclick="switchAdminTab('student-approvals')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-user-graduate"></i></span>
-                        <span class="flex-1">Student Requests</span>
-                        <span id="hm-menu-pending" class="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="student-approvals" onclick="switchAdminTab('student-approvals')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-graduate"></i></span>
+                        <span class="flex-1">Students Panel</span>
+                        <span id="hm-menu-pending" class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="complaints" onclick="switchAdminTab('complaints')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation"></i></span>
-                        <span class="flex-1">Student Complaints</span>
-                        <span id="complaints-tab-count" class="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="complaints" onclick="switchAdminTab('complaints')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        <span class="flex-1">Complaints</span>
+                        <span id="complaints-tab-count" class="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="absent-calls" onclick="switchAdminTab('absent-calls')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-green-100 text-green-700 flex items-center justify-center"><i class="fa-solid fa-phone-volume"></i></span>
-                        <span class="flex-1">Absent Call Tracker</span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="absent-calls" onclick="switchAdminTab('absent-calls')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-green-100 text-green-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-phone-volume"></i></span>
+                        <span class="flex-1">Absent Calls</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="circulars" onclick="switchAdminTab('circulars')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="circulars" onclick="switchAdminTab('circulars')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-bullhorn"></i></span>
                         <span class="flex-1">School Circulars</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="leaves" onclick="switchAdminTab('leaves')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center"><i class="fa-solid fa-envelope-open-text"></i></span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="leaves" onclick="switchAdminTab('leaves')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-envelope-open-text"></i></span>
                         <span class="flex-1">Student Leaves</span>
                         <span id="leave-tab-count" class="text-[10px] bg-violet-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="teacher-leaves" onclick="switchAdminTab('teacher-leaves')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center"><i class="fa-solid fa-user-clock"></i></span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="teacher-leaves" onclick="switchAdminTab('teacher-leaves')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-clock"></i></span>
                         <span class="flex-1">Teacher Leaves</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="requests" onclick="switchAdminTab('requests')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="requests" onclick="switchAdminTab('requests')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-clock-rotate-left"></i></span>
                         <span class="flex-1">Time / Chance</span>
                         <span id="req-tab-count" class="text-[10px] bg-cyan-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
                     </button>
-                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="admin-settings" onclick="switchAdminTab('admin-settings')">
-                        <span class="menu-icon w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-gears"></i></span>
-                        <span class="flex-1">Settings & Control</span>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold text-slate-700" data-tab="admin-settings" onclick="switchAdminTab('admin-settings')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gears"></i></span>
+                        <span class="flex-1">Settings</span>
                     </button>
                 </nav>
-                <div class="p-3 border-t text-[10px] text-slate-400 font-semibold">
+                <div class="p-3 border-t bg-slate-50 text-[10px] text-slate-400 font-bold text-center">
                     MD Ehtesab AI Studio · 2026
                 </div>
             </aside>
 
             <!-- MAIN CONTENT -->
-            <main class="flex-1 min-w-0 p-3 sm:p-5 overflow-y-auto max-h-[calc(100vh-56px)]">
-
-                <!-- HOME -->
-                <section id="admin-tab-home" class="space-y-4">
-                    <div class="flex flex-wrap items-end justify-between gap-2">
+            <main class="flex-1 min-w-0 p-3 sm:p-6 overflow-y-auto">
+                <!-- 1. HOME OVERVIEW -->
+                <section id="admin-tab-home" class="space-y-5 max-w-6xl mx-auto">
+                    <div class="bg-gradient-to-r from-indigo-900 via-violet-900 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">Dashboard Overview</h2>
-                            <p class="text-xs text-slate-500 font-medium">Headmaster full control panel</p>
+                            <span class="text-[10px] font-black uppercase tracking-widest text-amber-300">Welcome Back</span>
+                            <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">Headmaster Dashboard</h2>
+                            <p class="text-xs text-indigo-200 mt-1">यहाँ से सभी Active / Pending / Rejected छात्रों व शिक्षकों को एक क्लिक में मैनेज करें।</p>
                         </div>
-                        <button onclick="switchAdminTab('teacher-approvals')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
-                            <i class="fa-solid fa-user-check"></i> Open Teacher Approvals
-                        </button>
-                    </div>
-                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                        <div class="stat-card rounded-2xl p-4">
-                            <p class="text-[10px] font-bold uppercase text-blue-600">Total Requests</p>
-                            <h3 id="hm-card-total" class="text-2xl font-black text-blue-900 mt-1">0</h3>
-                        </div>
-                        <div class="stat-card rounded-2xl p-4">
-                            <p class="text-[10px] font-bold uppercase text-amber-600">Pending HM</p>
-                            <h3 id="hm-card-pending-hm" class="text-2xl font-black text-amber-900 mt-1">0</h3>
-                        </div>
-                        <div class="stat-card rounded-2xl p-4">
-                            <p class="text-[10px] font-bold uppercase text-purple-600">CT Fix</p>
-                            <h3 id="hm-card-pending-ct" class="text-2xl font-black text-purple-900 mt-1">0</h3>
-                        </div>
-                        <div class="stat-card rounded-2xl p-4">
-                            <p class="text-[10px] font-bold uppercase text-green-600">Approved</p>
-                            <h3 id="hm-card-approved" class="text-2xl font-black text-green-900 mt-1">0</h3>
-                        </div>
-                        <div class="stat-card rounded-2xl p-4 col-span-2 lg:col-span-1">
-                            <p class="text-[10px] font-bold uppercase text-red-600">Rejected</p>
-                            <h3 id="hm-card-rejected" class="text-2xl font-black text-red-900 mt-1">0</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="switchAdminTab('teacher-approvals')" class="glow-btn-emerald px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2">
+                                <i class="fa-solid fa-chalkboard-user"></i> Teachers Panel
+                            </button>
+                            <button onclick="switchAdminTab('student-approvals')" class="glow-btn-indigo px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2">
+                                <i class="fa-solid fa-user-graduate"></i> Students Panel
+                            </button>
                         </div>
                     </div>
+
+                    <!-- STUDENT STATS -->
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
+                            <i class="fa-solid fa-user-graduate text-indigo-600"></i> Student Overview
+                        </h3>
+                        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-blue-500">
+                                <p class="text-[10px] font-black uppercase text-blue-600">Total Requests</p>
+                                <h3 id="hm-card-total" class="text-2xl font-black text-slate-900 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+                                <p class="text-[10px] font-black uppercase text-amber-600">Pending HM</p>
+                                <h3 id="hm-card-pending-hm" class="text-2xl font-black text-amber-700 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-purple-500">
+                                <p class="text-[10px] font-black uppercase text-purple-600">CT Fix (Returned)</p>
+                                <h3 id="hm-card-pending-ct" class="text-2xl font-black text-purple-700 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+                                <p class="text-[10px] font-black uppercase text-emerald-600">Active Students</p>
+                                <h3 id="hm-card-approved" class="text-2xl font-black text-emerald-700 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-rose-500 col-span-2 lg:col-span-1">
+                                <p class="text-[10px] font-black uppercase text-rose-600">Rejected</p>
+                                <h3 id="hm-card-rejected" class="text-2xl font-black text-rose-700 mt-1">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER STATS -->
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
+                            <i class="fa-solid fa-chalkboard-user text-emerald-600"></i> Teacher Overview
+                        </h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+                                <p class="text-[10px] font-black uppercase text-amber-600">Pending Teachers</p>
+                                <h3 id="tch-card-pending" class="text-2xl font-black text-amber-700 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+                                <p class="text-[10px] font-black uppercase text-emerald-600">Active Teachers</p>
+                                <h3 id="tch-card-active" class="text-2xl font-black text-emerald-700 mt-1">0</h3>
+                            </div>
+                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-rose-500">
+                                <p class="text-[10px] font-black uppercase text-rose-600">Rejected Teachers</p>
+                                <h3 id="tch-card-rejected" class="text-2xl font-black text-rose-700 mt-1">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- QUICK ACTIONS -->
                     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <button onclick="switchAdminTab('teacher-approvals')" class="text-left bg-white border border-emerald-200 rounded-2xl p-4 hover:shadow-md transition">
-                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2"><i class="fa-solid fa-user-check"></i></div>
-                            <div class="font-black text-sm">Teacher Approvals</div>
-                            <div class="text-xs text-slate-500 mt-1">नए शिक्षक Approve / Reject करें</div>
+                        <button onclick="switchAdminTab('teacher-approvals')" class="stat-card text-left rounded-2xl p-5 group">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-user-check"></i></div>
+                            <div class="font-black text-sm text-slate-900">Teacher Approvals</div>
+                            <div class="text-xs text-slate-500 mt-1">Pending, Active और Rejected शिक्षकों की पूरी लिस्ट देखें</div>
                         </button>
-                        <button onclick="switchAdminTab('student-approvals')" class="text-left bg-white border border-blue-200 rounded-2xl p-4 hover:shadow-md transition">
-                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mb-2"><i class="fa-solid fa-user-graduate"></i></div>
-                            <div class="font-black text-sm">Student Requests</div>
-                            <div class="text-xs text-slate-500 mt-1">Add / Delete student approvals</div>
+                        <button onclick="switchAdminTab('student-approvals')" class="stat-card text-left rounded-2xl p-5 group">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-user-graduate"></i></div>
+                            <div class="font-black text-sm text-slate-900">Student Requests</div>
+                            <div class="text-xs text-slate-500 mt-1">Approve, CT Fix (Remark के साथ), Reject व Active Students</div>
                         </button>
-                        <button onclick="switchAdminTab('leaves')" class="text-left bg-white border border-violet-200 rounded-2xl p-4 hover:shadow-md transition">
-                            <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center mb-2"><i class="fa-solid fa-envelope"></i></div>
-                            <div class="font-black text-sm">Leaves & Time</div>
-                            <div class="text-xs text-slate-500 mt-1">Student / Teacher leave + time extension</div>
+                        <button onclick="switchAdminTab('leaves')" class="stat-card text-left rounded-2xl p-5 group">
+                            <div class="w-12 h-12 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-envelope-open-text"></i></div>
+                            <div class="font-black text-sm text-slate-900">Leaves & Time Control</div>
+                            <div class="text-xs text-slate-500 mt-1">Student/Teacher leave व Attendance time extension</div>
                         </button>
                     </div>
                 </section>
 
-                <!-- TEACHER APPROVALS -->
-                <section id="admin-tab-teacher-approvals" class="hidden space-y-4">
-                    <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow">
+                <!-- 2. TEACHERS PANEL (PENDING / ACTIVE / REJECTED) -->
+                <section id="admin-tab-teacher-approvals" class="hidden space-y-4 max-w-6xl mx-auto">
+                    <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
                         <div>
-                            <h2 class="text-lg font-black"><i class="fa-solid fa-user-check"></i> Teacher Approvals</h2>
-                            <p class="text-xs text-emerald-100 mt-1">Gmail से registration करने वाले शिक्षकों को Approve करें। Approve के बाद ही उनका Dashboard खुलेगा।</p>
+                            <h2 class="text-xl font-black"><i class="fa-solid fa-chalkboard-user mr-1"></i> Teachers Management</h2>
+                            <p class="text-xs text-emerald-100 mt-1">Pending, Active और Rejected सभी शिक्षकों का रियल-टाइम स्टेटस देखें और Approve/Reject करें।</p>
                         </div>
-                        <button onclick="renderTeacherApprovals()" class="bg-white text-emerald-800 font-black text-xs px-4 py-2.5 rounded-xl shadow">
-                            <i class="fa-solid fa-rotate"></i> Refresh List
+                        <button onclick="renderTeacherApprovals()" class="bg-white text-emerald-900 hover:bg-emerald-50 font-black text-xs px-4 py-2.5 rounded-xl shadow transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh
                         </button>
                     </div>
-                    <div id="admin-teacher-approval-list" class="space-y-3">Loading...</div>
-                </section>
 
-                <!-- STUDENT APPROVALS -->
-                <section id="admin-tab-student-approvals" class="hidden space-y-4">
-                    <h2 class="text-lg font-black text-slate-900">Student Add / Delete Requests</h2>
-                    <div class="bg-white border rounded-2xl p-3 flex flex-wrap gap-2 items-center">
-                        <select id="admin-class-filter-select" onchange="renderStudentApprovalRequests()" class="border rounded-xl px-3 py-2 text-xs font-bold bg-white"></select>
-                        <div class="flex items-center border rounded-xl px-2 py-1.5 bg-slate-50">
-                            <span class="text-xs font-black text-indigo-600 mr-1">APP-</span>
-                            <input id="search-student-app-suffix" onkeyup="renderStudentApprovalRequests()" placeholder="Search no." class="outline-none text-xs font-bold bg-transparent w-28 uppercase">
-                        </div>
-                        <button onclick="downloadApprovedStudentsReportPDF()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">
-                            <i class="fa-solid fa-file-pdf"></i> PDF Report
+                    <!-- SUB TABS -->
+                    <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+                        <button class="subtab-btn active px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2" data-tch-tab="PENDING" onclick="setTeacherSubTab('PENDING')">
+                            <i class="fa-solid fa-hourglass-half text-amber-400"></i> Pending <span id="tch-tab-count-pending" class="bg-amber-500 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                        <button class="subtab-btn px-4 py-2 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100 flex items-center gap-2" data-tch-tab="APPROVED" onclick="setTeacherSubTab('APPROVED')">
+                            <i class="fa-solid fa-circle-check text-emerald-500"></i> Active Teachers <span id="tch-tab-count-active" class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                        <button class="subtab-btn px-4 py-2 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100 flex items-center gap-2" data-tch-tab="REJECTED" onclick="setTeacherSubTab('REJECTED')">
+                            <i class="fa-solid fa-ban text-rose-500"></i> Rejected <span id="tch-tab-count-rejected" class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
                         </button>
                     </div>
-                    <div id="admin-student-approval-list" class="space-y-3">No pending student requests.</div>
+
+                    <div id="admin-teacher-approval-list" class="grid sm:grid-cols-2 gap-3">Loading...</div>
                 </section>
 
-                <!-- COMPLAINTS -->
-                <section id="admin-tab-complaints" class="hidden space-y-4">
-                    <div class="bg-red-50 border border-red-200 rounded-2xl p-4">
-                        <h2 class="font-black text-red-900 text-sm"><i class="fa-solid fa-triangle-exclamation"></i> Student Complaints</h2>
-                        <p class="text-xs text-red-700 mt-1">शिक्षकों द्वारा दर्ज शिकायतें। Complete दबाने पर lock हो जाएगी।</p>
-                    </div>
-                    <div id="admin-complaints-list" class="space-y-3">No complaints recorded.</div>
-                </section>
-
-                <!-- ABSENT CALLS -->
-                <section id="admin-tab-absent-calls" class="hidden space-y-4">
-                    <div class="bg-green-50 border border-green-200 rounded-2xl p-4 flex flex-wrap justify-between gap-2 items-center">
+                <!-- 3. STUDENTS PANEL (PENDING / CT FIX / ACTIVE / REJECTED) -->
+                <section id="admin-tab-student-approvals" class="hidden space-y-4 max-w-6xl mx-auto">
+                    <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-700 text-white rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
                         <div>
-                            <h2 class="font-black text-green-900 text-sm"><i class="fa-solid fa-phone-volume"></i> Absent Parent Call Tracker</h2>
-                            <p class="text-xs text-green-700">आज absent छात्रों के अभिभावक कॉल रिकॉर्ड</p>
+                            <h2 class="text-xl font-black"><i class="fa-solid fa-user-graduate mr-1"></i> Students Approval & Directory</h2>
+                            <p class="text-xs text-blue-100 mt-1">Approve करते ही छात्र <b>Pending</b> से हटकर <b>Active Students</b> में चला जाएगा। गलती मिलने पर Remark देकर <b>CT Fix</b> के लिए वापस भेजें।</p>
                         </div>
-                        <span id="absent-count-badge" class="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-xl">Total Absent: 0</span>
+                        <button onclick="downloadApprovedStudentsReportPDF()" class="bg-white text-indigo-900 hover:bg-indigo-50 font-black text-xs px-4 py-2.5 rounded-xl shadow transition">
+                            <i class="fa-solid fa-file-pdf mr-1"></i> Active PDF Report
+                        </button>
                     </div>
-                    <div id="admin-absent-call-list" class="space-y-3">No absentees recorded for today.</div>
+
+                    <!-- SUB TABS -->
+                    <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+                        <button class="subtab-btn active px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2" data-stu-tab="PENDING_HM" onclick="setStudentSubTab('PENDING_HM')">
+                            <i class="fa-solid fa-clock text-amber-400"></i> Pending <span id="stu-tab-count-pending" class="bg-amber-500 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                        <button class="subtab-btn px-4 py-2 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100 flex items-center gap-2" data-stu-tab="PENDING_CT" onclick="setStudentSubTab('PENDING_CT')">
+                            <i class="fa-solid fa-rotate-left text-purple-500"></i> CT Fix (Returned) <span id="stu-tab-count-ct" class="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                        <button class="subtab-btn px-4 py-2 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100 flex items-center gap-2" data-stu-tab="APPROVED" onclick="setStudentSubTab('APPROVED')">
+                            <i class="fa-solid fa-circle-check text-emerald-500"></i> Active Students <span id="stu-tab-count-active" class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                        <button class="subtab-btn px-4 py-2 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100 flex items-center gap-2" data-stu-tab="REJECTED" onclick="setStudentSubTab('REJECTED')">
+                            <i class="fa-solid fa-ban text-rose-500"></i> Rejected <span id="stu-tab-count-rejected" class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px]">0</span>
+                        </button>
+                    </div>
+
+                    <!-- FILTER BAR -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+                        <select id="admin-class-filter-select" onchange="renderStudentApprovalRequests()" class="border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50 focus:border-indigo-500 outline-none"></select>
+                        <div class="flex items-center border-2 border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50 flex-1 min-w-[180px]">
+                            <i class="fa-solid fa-magnifying-glass text-indigo-500 mr-2 text-xs"></i>
+                            <input id="search-student-app-suffix" onkeyup="renderStudentApprovalRequests()" placeholder="Search Name / App No / Roll..." class="outline-none text-xs font-bold bg-transparent w-full">
+                        </div>
+                    </div>
+
+                    <div id="admin-student-approval-list" class="grid sm:grid-cols-2 gap-3">No records found.</div>
                 </section>
 
-                <!-- CIRCULARS -->
-                <section id="admin-tab-circulars" class="hidden space-y-4">
-                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
-                        <h2 class="font-black text-amber-900 text-sm"><i class="fa-solid fa-bullhorn"></i> Publish School Circular</h2>
-                        <input id="circular-title" placeholder="Circular title" class="w-full border rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
-                        <textarea id="circular-msg" rows="3" placeholder="Announcement details..." class="w-full border rounded-xl px-3 py-2.5 text-xs bg-white"></textarea>
-                        <button onclick="publishSchoolCircular()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
-                            <i class="fa-solid fa-paper-plane"></i> Broadcast Circular
+                <!-- 4. COMPLAINTS -->
+                <section id="admin-tab-complaints" class="hidden space-y-4 max-w-5xl mx-auto">
+                    <div class="bg-gradient-to-r from-rose-600 to-red-700 text-white rounded-3xl p-5 shadow-lg">
+                        <h2 class="font-black text-lg"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Student Complaints</h2>
+                        <p class="text-xs text-rose-100 mt-1">शिक्षकों द्वारा दर्ज शिकायतें। Complete दबाने पर शिकायत सुलझ जाएगी।</p>
+                    </div>
+                    <div id="admin-complaints-list" class="space-y-3"></div>
+                </section>
+
+                <!-- 5. ABSENT CALLS -->
+                <section id="admin-tab-absent-calls" class="hidden space-y-4 max-w-5xl mx-auto">
+                    <div class="bg-gradient-to-r from-emerald-600 to-green-700 text-white rounded-3xl p-5 flex flex-wrap justify-between gap-2 items-center shadow-lg">
+                        <div>
+                            <h2 class="font-black text-lg"><i class="fa-solid fa-phone-volume mr-1"></i> Absent Parent Call Tracker</h2>
+                            <p class="text-xs text-green-100">आज अनुपस्थित (Absent) छात्रों के अभिभावक कॉल रिकॉर्ड</p>
+                        </div>
+                        <span id="absent-count-badge" class="bg-white text-emerald-900 text-xs font-black px-4 py-1.5 rounded-xl shadow">Total Absent: 0</span>
+                    </div>
+                    <div id="admin-absent-call-list" class="space-y-3"></div>
+                </section>
+
+                <!-- 6. CIRCULARS -->
+                <section id="admin-tab-circulars" class="hidden space-y-4 max-w-4xl mx-auto">
+                    <div class="bg-white border border-amber-200 rounded-3xl p-5 space-y-3 shadow-sm">
+                        <h2 class="font-black text-amber-900 text-base"><i class="fa-solid fa-bullhorn text-amber-500 mr-1"></i> Publish School Circular</h2>
+                        <input id="circular-title" placeholder="Circular Title (e.g. Holiday Notice)" class="w-full border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold bg-slate-50 focus:border-amber-500 outline-none">
+                        <textarea id="circular-msg" rows="3" placeholder="Announcement details..." class="w-full border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-xs bg-slate-50 focus:border-amber-500 outline-none"></textarea>
+                        <button onclick="publishSchoolCircular()" class="glow-btn-amber text-white text-xs font-black px-5 py-3 rounded-xl">
+                            <i class="fa-solid fa-paper-plane mr-1"></i> Broadcast Circular
                         </button>
                     </div>
                     <div>
                         <h3 class="text-xs font-black uppercase text-slate-500 mb-2">Active Circulars</h3>
-                        <div id="admin-circulars-list" class="space-y-2">No active circulars.</div>
+                        <div id="admin-circulars-list" class="space-y-2"></div>
                     </div>
                 </section>
 
-                <!-- STUDENT LEAVES -->
-                <section id="admin-tab-leaves" class="hidden space-y-4">
-                    <h2 class="text-lg font-black">Student Leave Requests</h2>
-                    <div id="admin-leave-list" class="space-y-3">No pending student leave requests.</div>
+                <!-- 7. STUDENT LEAVES -->
+                <section id="admin-tab-leaves" class="hidden space-y-4 max-w-5xl mx-auto">
+                    <h2 class="text-xl font-black text-slate-900">Student Leave Requests</h2>
+                    <div id="admin-leave-list" class="space-y-3"></div>
                 </section>
 
-                <!-- TEACHER LEAVES -->
-                <section id="admin-tab-teacher-leaves" class="hidden space-y-4">
-                    <h2 class="text-lg font-black">Teacher Leave Requests</h2>
-                    <div id="admin-teacher-leave-list" class="space-y-3">No pending teacher leave requests.</div>
+                <!-- 8. TEACHER LEAVES -->
+                <section id="admin-tab-teacher-leaves" class="hidden space-y-4 max-w-5xl mx-auto">
+                    <h2 class="text-xl font-black text-slate-900">Teacher Leave Requests</h2>
+                    <div id="admin-teacher-leave-list" class="space-y-3"></div>
                 </section>
 
-                <!-- TIME REQUESTS -->
-                <section id="admin-tab-requests" class="hidden space-y-4">
-                    <h2 class="text-lg font-black">Time Extension / Extra Chance</h2>
-                    <div id="admin-req-list" class="space-y-3">No pending requests.</div>
+                <!-- 9. TIME REQUESTS -->
+                <section id="admin-tab-requests" class="hidden space-y-4 max-w-5xl mx-auto">
+                    <h2 class="text-xl font-black text-slate-900">Time Extension / Extra Chance</h2>
+                    <div id="admin-req-list" class="space-y-3"></div>
                 </section>
 
-                <!-- SETTINGS -->
-                <section id="admin-tab-admin-settings" class="hidden space-y-4">
-                    <h2 class="text-lg font-black">Settings & Control</h2>
-                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
-                        <h3 class="font-bold text-sm"><i class="fa-solid fa-key text-indigo-600"></i> Change Admin PIN</h3>
+                <!-- 10. SETTINGS -->
+                <section id="admin-tab-admin-settings" class="hidden space-y-4 max-w-3xl mx-auto">
+                    <h2 class="text-xl font-black text-slate-900">Settings & Control</h2>
+                    <div class="stat-card rounded-2xl p-5 space-y-3">
+                        <h3 class="font-black text-sm"><i class="fa-solid fa-key text-indigo-600 mr-1"></i> Change Admin PIN</h3>
                         <div class="grid sm:grid-cols-2 gap-3">
-                            <input type="password" id="new-admin-pin" maxlength="6" placeholder="New 4-digit PIN" class="border rounded-xl px-3 py-2.5 text-sm font-bold">
-                            <button onclick="saveNewAdminPin()" class="bg-indigo-600 text-white rounded-xl font-bold text-sm py-2.5">Save PIN</button>
+                            <input type="password" id="new-admin-pin" maxlength="6" placeholder="New 4-digit PIN" class="border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:border-indigo-500 outline-none">
+                            <button onclick="saveNewAdminPin()" class="glow-btn-indigo text-white rounded-xl font-black text-sm py-2.5">Save PIN</button>
                         </div>
                     </div>
-                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
-                        <h3 class="font-bold text-sm"><i class="fa-solid fa-pen-nib text-indigo-600"></i> Digital Signature Name</h3>
+                    <div class="stat-card rounded-2xl p-5 space-y-3">
+                        <h3 class="font-black text-sm"><i class="fa-solid fa-pen-nib text-indigo-600 mr-1"></i> Digital Signature Name</h3>
                         <div class="grid sm:grid-cols-2 gap-3">
-                            <input type="text" id="admin-sign-name" placeholder="MD EHTESAB (HEADMASTER)" class="border rounded-xl px-3 py-2.5 text-sm font-bold uppercase">
-                            <button onclick="saveAdminSignatureName()" class="bg-indigo-600 text-white rounded-xl font-bold text-sm py-2.5">Save Signature</button>
+                            <input type="text" id="admin-sign-name" placeholder="MD EHTESAB (HEADMASTER)" class="border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold uppercase focus:border-indigo-500 outline-none">
+                            <button onclick="saveAdminSignatureName()" class="glow-btn-indigo text-white rounded-xl font-black text-sm py-2.5">Save Signature</button>
                         </div>
                     </div>
-                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
-                        <h3 class="font-bold text-sm"><i class="fa-solid fa-clock-rotate-left text-amber-600"></i> Auto-remove Timer</h3>
+                    <div class="stat-card rounded-2xl p-5 space-y-3">
+                        <h3 class="font-black text-sm"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1"></i> Auto-remove Timer</h3>
                         <div class="grid sm:grid-cols-2 gap-3">
-                            <select id="cleanup-hours-select" class="border rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+                            <select id="cleanup-hours-select" class="border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold bg-white focus:border-amber-500 outline-none">
                                 <option value="12">12 Hours</option>
                                 <option value="24" selected>24 Hours</option>
                                 <option value="48">48 Hours</option>
                                 <option value="72">72 Hours</option>
                             </select>
-                            <button onclick="saveCleanupSettings()" class="bg-amber-600 text-white rounded-xl font-bold text-sm py-2.5">Update Timer</button>
+                            <button onclick="saveCleanupSettings()" class="glow-btn-amber text-white rounded-xl font-black text-sm py-2.5">Update Timer</button>
                         </div>
                     </div>
-                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
-                        <h3 class="font-bold text-sm"><i class="fa-solid fa-broom text-green-600"></i> Manual Cleanup</h3>
-                        <button onclick="forceCleanExpiredNow()" class="bg-green-600 text-white rounded-xl font-bold text-sm px-4 py-2.5">
-                            <i class="fa-solid fa-bolt"></i> Force Clean Now
+                    <div class="stat-card rounded-2xl p-5 space-y-3">
+                        <h3 class="font-black text-sm"><i class="fa-solid fa-broom text-emerald-600 mr-1"></i> Manual Cleanup</h3>
+                        <button onclick="forceCleanExpiredNow()" class="glow-btn-emerald text-white rounded-xl font-black text-sm px-5 py-2.5">
+                            <i class="fa-solid fa-bolt mr-1"></i> Force Clean Expired Requests
                         </button>
                     </div>
                 </section>
@@ -367,21 +633,19 @@
   let __loaderSafetyTimer = null;
   function showScreenLoader() {
     __loaderCount++;
-    document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.remove('loader-hidden'));
+    const el = document.getElementById('global-loader-overlay');
+    if (el) el.classList.remove('loader-hidden');
     clearTimeout(__loaderSafetyTimer);
     __loaderSafetyTimer = setTimeout(() => { __loaderCount = 0; forceHideScreenLoader(); }, 10000);
-  }
-  function hideScreenLoader() {
-    __loaderCount = Math.max(0, __loaderCount - 1);
-    if (__loaderCount === 0) forceHideScreenLoader();
   }
   function forceHideScreenLoader() {
     __loaderCount = 0;
     clearTimeout(__loaderSafetyTimer);
-    document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.add('loader-hidden'));
+    const el = document.getElementById('global-loader-overlay');
+    if (el) el.classList.add('loader-hidden');
   }
-  window.addEventListener('DOMContentLoaded', () => forceHideScreenLoader());
-  window.addEventListener('load', () => forceHideScreenLoader());
+  window.addEventListener('DOMContentLoaded', forceHideScreenLoader);
+  window.addEventListener('load', forceHideScreenLoader);
 
   const firebaseConfig = {
     apiKey: "AIzaSyA3P6azgi_gDJ5LndXPi7gBmfCJYo79-Uo",
@@ -413,16 +677,44 @@
   let absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
   let classes = ['NURSERY A', 'NURSERY B', 'NURSERY C', 'LKG', 'UKG', 'CLASS 1', 'CLASS 2', 'CLASS 3', 'CLASS 4'];
 
+  let currentTeacherSubTab = 'PENDING';
+  let currentStudentSubTab = 'PENDING_HM';
+  let cachedTeachers = { PENDING: [], APPROVED: [], REJECTED: [] };
+  let pendingRemarkContext = null;
+
   setInterval(() => {
     const el = document.getElementById('head-live-clock');
-    if (el) el.textContent = new Date().toLocaleTimeString();
+    if (el) el.innerHTML = `<i class="fa-regular fa-clock"></i> ${new Date().toLocaleTimeString()}`;
   }, 1000);
 
   function getTodayDateString() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
+
   function showUniquePopup(type, title, desc) {
+    const bar = document.getElementById('popup-accent-bar');
+    const iconBox = document.getElementById('popup-icon-box');
+    const icon = document.getElementById('popup-icon');
+    const btn = document.getElementById('popup-btn');
+
+    if (type === 'error' || type === 'reject') {
+      bar.className = 'absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 to-red-600';
+      iconBox.className = 'w-20 h-20 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner';
+      icon.className = 'fa-solid fa-xmark';
+      btn.className = 'w-full glow-btn-rose text-white py-3.5 rounded-2xl font-black text-sm';
+    } else if (type === 'warning') {
+      bar.className = 'absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 to-orange-500';
+      iconBox.className = 'w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner';
+      icon.className = 'fa-solid fa-rotate-left';
+      btn.className = 'w-full glow-btn-amber text-white py-3.5 rounded-2xl font-black text-sm';
+    } else {
+      bar.className = 'absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-400 to-teal-600';
+      iconBox.className = 'w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner';
+      icon.className = 'fa-solid fa-check';
+      btn.className = 'w-full glow-btn-emerald text-white py-3.5 rounded-2xl font-black text-sm';
+    }
+
     document.getElementById('popup-title').innerText = title;
     document.getElementById('popup-desc').innerText = desc;
     document.getElementById('dynamic-popup').classList.remove('hidden');
@@ -431,6 +723,82 @@
     document.getElementById('dynamic-popup').classList.add('hidden');
   }
   window.closeDynamicPopup = closeDynamicPopup;
+
+  function openRemarkModal(mode, reqIndex) {
+    pendingRemarkContext = { mode, reqIndex };
+    document.getElementById('remark-quick-select').value = '';
+    document.getElementById('remark-text-input').value = '';
+    const title = document.getElementById('remark-modal-title');
+    const sub = document.getElementById('remark-modal-subtitle');
+    const iconWrap = document.getElementById('remark-modal-icon');
+    const btn = document.getElementById('remark-confirm-btn');
+
+    if (mode === 'CT_FIX') {
+      title.innerText = 'Class Teacher को वापस भेजें (CT Fix)';
+      sub.innerText = 'गलती का कारण लिखें — शिक्षक इसे ठीक करके दोबारा भेजेंगे';
+      iconWrap.className = 'w-11 h-11 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl';
+      iconWrap.innerHTML = '<i class="fa-solid fa-rotate-left"></i>';
+      btn.className = 'flex-1 glow-btn-indigo text-white py-3 rounded-2xl font-black text-xs';
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1"></i> CT को भेजें';
+    } else {
+      title.innerText = 'छात्र आवेदन Reject करें';
+      sub.innerText = 'अस्वीकार करने का कारण लिखें';
+      iconWrap.className = 'w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl';
+      iconWrap.innerHTML = '<i class="fa-solid fa-ban"></i>';
+      btn.className = 'flex-1 glow-btn-rose text-white py-3 rounded-2xl font-black text-xs';
+      btn.innerHTML = '<i class="fa-solid fa-ban mr-1"></i> Reject करें';
+    }
+    document.getElementById('remark-modal').classList.remove('hidden');
+  }
+  function closeRemarkModal() {
+    document.getElementById('remark-modal').classList.add('hidden');
+    pendingRemarkContext = null;
+  }
+  function applyQuickRemark() {
+    const val = document.getElementById('remark-quick-select').value;
+    if (val) document.getElementById('remark-text-input').value = val;
+  }
+  function confirmRemarkAction() {
+    if (!pendingRemarkContext) return;
+    const remark = document.getElementById('remark-text-input').value.trim();
+    if (!remark) {
+      showUniquePopup('warning', 'कारण लिखें', 'कृपया गलती या रिजेक्ट करने का कारण जरूर लिखें।');
+      return;
+    }
+    const { mode, reqIndex } = pendingRemarkContext;
+    const req = studentApprovalRequests[reqIndex];
+    if (!req) return closeRemarkModal();
+
+    if (mode === 'CT_FIX') {
+      req.status = 'PENDING_CT';
+      req.remark = remark;
+      const s = students.find(x => x.appNumber === req.appNumber || (x.name === req.student?.name && x.roll === req.student?.roll));
+      if (s) { s.status = 'PENDING_CT'; s.remark = remark; }
+      localStorage.setItem('smart_school_students', JSON.stringify(students));
+      localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+      closeRemarkModal();
+      syncHeadCloud();
+      updatePendingBadges();
+      renderStudentApprovalRequests();
+      showUniquePopup('warning', 'CT को वापस भेजा गया', `कारण: "${remark}" — अब शिक्षक इसे सुधारकर दोबारा Approve के लिए भेजेंगे।`);
+    } else if (mode === 'REJECT') {
+      req.status = 'REJECTED';
+      req.remark = remark;
+      const s = students.find(x => x.appNumber === req.appNumber || (x.name === req.student?.name && x.roll === req.student?.roll));
+      if (s) { s.status = 'REJECTED'; s.remark = remark; }
+      localStorage.setItem('smart_school_students', JSON.stringify(students));
+      localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+      closeRemarkModal();
+      syncHeadCloud();
+      updatePendingBadges();
+      renderStudentApprovalRequests();
+      showUniquePopup('reject', 'छात्र Rejected', `छात्र का आवेदन अस्वीकार कर दिया गया। कारण: "${remark}"`);
+    }
+  }
+  window.openRemarkModal = openRemarkModal;
+  window.closeRemarkModal = closeRemarkModal;
+  window.applyQuickRemark = applyQuickRemark;
+  window.confirmRemarkAction = confirmRemarkAction;
 
   function escapeTeacherHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -445,13 +813,8 @@
     const sb = document.getElementById('sidebar');
     const bd = document.getElementById('sidebar-backdrop');
     const closed = sb.classList.contains('mobile-closed');
-    if (closed) {
-      sb.classList.remove('mobile-closed');
-      bd.classList.remove('hidden');
-    } else {
-      sb.classList.add('mobile-closed');
-      bd.classList.add('hidden');
-    }
+    sb.classList.toggle('mobile-closed', !closed);
+    bd.classList.toggle('hidden', !closed);
   }
   function closeSidebar() {
     document.getElementById('sidebar').classList.add('mobile-closed');
@@ -496,27 +859,62 @@
   function populateAdminClassFilterDropdown() {
     const select = document.getElementById('admin-class-filter-select');
     if (select) {
-      select.innerHTML = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+      select.innerHTML = `<option value="ALL">All Classes (सभी कक्षाएं)</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
     }
   }
 
   function updatePendingBadges() {
     const pendingHM = studentApprovalRequests.filter(a => a.status === 'PENDING_HM' || !a.status).length;
+    const pendingCT = studentApprovalRequests.filter(a => a.status === 'PENDING_CT').length;
+    const approvedCount = studentApprovalRequests.filter(a => a.status === 'APPROVED').length;
+    const rejectedCount = studentApprovalRequests.filter(a => a.status === 'REJECTED').length;
+
+    const activeTotal = students.filter(s => s.status === 'APPROVED').length;
+    const activeDisplay = Math.max(activeTotal, approvedCount);
+
     const pendingComplaints = studentComplaints.filter(c => c.status === 'PENDING').length;
     const pendingExtReqs = pendingRequests.filter(r => r.status === 'PENDING' || !r.status).length;
     const pendingStudentLeaves = studentLeaveRequests.filter(l => l.status === 'PENDING').length;
+
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
     set('hm-card-total', studentApprovalRequests.length);
     set('hm-card-pending-hm', pendingHM);
-    set('hm-card-pending-ct', studentApprovalRequests.filter(a => a.status === 'PENDING_CT').length);
-    set('hm-card-approved', studentApprovalRequests.filter(a => a.status === 'APPROVED').length);
-    set('hm-card-rejected', studentApprovalRequests.filter(a => a.status === 'REJECTED').length);
+    set('hm-card-pending-ct', pendingCT);
+    set('hm-card-approved', activeDisplay);
+    set('hm-card-rejected', rejectedCount);
+
+    set('stu-tab-count-pending', pendingHM);
+    set('stu-tab-count-ct', pendingCT);
+    set('stu-tab-count-active', activeDisplay);
+    set('stu-tab-count-rejected', rejectedCount);
+
     set('hm-menu-pending', pendingHM);
     set('complaints-tab-count', pendingComplaints);
     set('req-tab-count', pendingExtReqs);
     set('leave-tab-count', pendingStudentLeaves);
-    renderTeacherApprovalCount();
   }
+
+  function setTeacherSubTab(tab) {
+    currentTeacherSubTab = tab;
+    document.querySelectorAll('[data-tch-tab]').forEach(btn => {
+      const isAct = btn.getAttribute('data-tch-tab') === tab;
+      btn.classList.toggle('active', isAct);
+      btn.classList.toggle('text-slate-600', !isAct);
+    });
+    renderTeacherListView();
+  }
+  window.setTeacherSubTab = setTeacherSubTab;
+
+  function setStudentSubTab(tab) {
+    currentStudentSubTab = tab;
+    document.querySelectorAll('[data-stu-tab]').forEach(btn => {
+      const isAct = btn.getAttribute('data-stu-tab') === tab;
+      btn.classList.toggle('active', isAct);
+      btn.classList.toggle('text-slate-600', !isAct);
+    });
+    renderStudentApprovalRequests();
+  }
+  window.setStudentSubTab = setStudentSubTab;
 
   function switchAdminTab(tab) {
     const tabs = ['home','requests','leaves','teacher-leaves','teacher-approvals','student-approvals','complaints','absent-calls','circulars','admin-settings'];
@@ -549,109 +947,147 @@
   }
   window.switchAdminTab = switchAdminTab;
 
-  async function renderTeacherApprovalCount() {
-    const countEl = document.getElementById('teacher-approval-count');
-    if (!countEl || !auth.currentUser) return;
-    try {
-      const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
-      countEl.innerText = snap.size;
-    } catch (err) {
-      console.error('Teacher approval count:', err);
-    }
-  }
-
-  // ===== FIXED APPROVE/REJECT: data-uid + event binding (no broken onclick quotes) =====
+  // ===== TEACHERS: FETCH ALL (PENDING / APPROVED / REJECTED) =====
   async function renderTeacherApprovals() {
     const container = document.getElementById('admin-teacher-approval-list');
     if (!container) return;
     if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-      container.innerHTML = '<div class="p-4 rounded-xl bg-red-50 text-red-700 font-bold">केवल अधिकृत Headmaster इस सूची को देख सकता है।</div>';
+      container.innerHTML = '<div class="col-span-full p-5 rounded-2xl bg-rose-50 text-rose-700 font-bold">केवल अधिकृत Headmaster इस सूची को देख सकता है।</div>';
       return;
     }
-    container.innerHTML = '<div class="p-6 text-center text-slate-500 font-semibold"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><br>शिक्षक आवेदन लोड हो रहे हैं...</div>';
+    container.innerHTML = '<div class="col-span-full p-10 text-center text-slate-500 font-bold"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 text-emerald-600"></i><br>शिक्षकों का डेटा लोड हो रहा है...</div>';
     try {
-      const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
-      const countEl = document.getElementById('teacher-approval-count');
-      if (countEl) countEl.innerText = snap.size;
-      if (snap.empty) {
-        container.innerHTML = '<div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-white text-slate-500"><i class="fa-solid fa-circle-check text-3xl text-emerald-500 mb-2"></i><br><b>कोई Pending Teacher Request नहीं है।</b></div>';
-        return;
-      }
-      container.innerHTML = snap.docs.map(doc => {
-        const t = doc.data() || {};
-        const uid = doc.id;
-        const name = escapeTeacherHtml(t.name || t.teacherName || 'नाम उपलब्ध नहीं');
-        const email = escapeTeacherHtml(t.email || '');
-        const phone = escapeTeacherHtml(t.phone || t.mobile || '');
-        const subject = escapeTeacherHtml(t.subject || '');
-        const cls = escapeTeacherHtml(t.className || t.assignedClass || t.class || '');
-        const joiningDate = escapeTeacherHtml(t.joiningDate || '');
-        const teacherId = escapeTeacherHtml(t.teacherId || '');
-        const photo = t.photoURL
-          ? `<img src="${escapeTeacherHtml(t.photoURL)}" alt="" class="w-14 h-14 rounded-full object-cover border-2 border-emerald-200">`
-          : '<div class="w-14 h-14 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl"><i class="fa-solid fa-user"></i></div>';
-        return `<div class="bg-white border-2 border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-center gap-3">
-            ${photo}
-            <div class="min-w-0 flex-1">
-              <div class="font-black text-slate-900">${name}</div>
-              <div class="text-xs text-slate-500 break-all">${email}</div>
-              ${teacherId ? `<div class="text-xs font-bold text-indigo-700 mt-0.5">ID: ${teacherId}</div>` : ''}
-            </div>
-            <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg font-black text-[10px]">PENDING</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 rounded-xl p-3">
-            <div><b>Mobile:</b> ${phone || '—'}</div>
-            <div><b>Joining:</b> ${joiningDate || '—'}</div>
-            <div><b>Subject:</b> ${subject || '—'}</div>
-            <div><b>Class:</b> ${cls || '—'}</div>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-approve-teacher flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-3 rounded-xl font-black text-sm shadow" data-uid="${safeUidAttr(uid)}">
-              <i class="fa-solid fa-check"></i> Approve Teacher
-            </button>
-            <button type="button" class="btn-reject-teacher flex-1 min-w-[110px] bg-red-600 hover:bg-red-700 active:scale-95 text-white px-4 py-3 rounded-xl font-black text-sm shadow" data-uid="${safeUidAttr(uid)}">
-              <i class="fa-solid fa-xmark"></i> Reject
-            </button>
-          </div>
-        </div>`;
-      }).join('');
+      const snap = await db.collection('teacher_profiles').get();
+      cachedTeachers = { PENDING: [], APPROVED: [], REJECTED: [] };
+      snap.docs.forEach(doc => {
+        const data = { uid: doc.id, ...(doc.data() || {}) };
+        const st = String(data.status || 'PENDING').toUpperCase();
+        if (st === 'APPROVED') cachedTeachers.APPROVED.push(data);
+        else if (st === 'REJECTED') cachedTeachers.REJECTED.push(data);
+        else cachedTeachers.PENDING.push(data);
+      });
 
-      // Bind events safely (fixes broken onclick quote bug)
-      container.querySelectorAll('.btn-approve-teacher').forEach(btn => {
-        btn.addEventListener('click', () => approveTeacherRegistration(btn.getAttribute('data-uid')));
-      });
-      container.querySelectorAll('.btn-reject-teacher').forEach(btn => {
-        btn.addEventListener('click', () => rejectTeacherRegistration(btn.getAttribute('data-uid')));
-      });
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      set('teacher-approval-count', cachedTeachers.PENDING.length);
+      set('tch-card-pending', cachedTeachers.PENDING.length);
+      set('tch-card-active', cachedTeachers.APPROVED.length);
+      set('tch-card-rejected', cachedTeachers.REJECTED.length);
+      set('tch-tab-count-pending', cachedTeachers.PENDING.length);
+      set('tch-tab-count-active', cachedTeachers.APPROVED.length);
+      set('tch-tab-count-rejected', cachedTeachers.REJECTED.length);
+
+      renderTeacherListView();
     } catch (err) {
       console.error('Load teacher approvals:', err);
-      container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700"><b>Teacher requests लोड नहीं हुए।</b><br>${escapeTeacherHtml(err.message || 'Firestore permission error')}<br><span class="text-xs">Firestore Rules में teacher_profiles read/update allow करें (headmaster email)।</span></div>`;
+      container.innerHTML = `<div class="col-span-full p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700"><b>Teacher data लोड नहीं हुआ:</b> ${escapeTeacherHtml(err.message || 'Firestore permission error')}</div>`;
     }
   }
   window.renderTeacherApprovals = renderTeacherApprovals;
 
-  async function approveTeacherRegistration(uid) {
-    if (!uid) return alert('Invalid teacher id');
-    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-      return alert('केवल अधिकृत Headmaster शिक्षक को approve कर सकता है।');
+  function renderTeacherListView() {
+    const container = document.getElementById('admin-teacher-approval-list');
+    if (!container) return;
+    const list = cachedTeachers[currentTeacherSubTab] || [];
+
+    if (!list.length) {
+      const emptyLabels = {
+        PENDING: 'कोई Pending Teacher Request नहीं है।',
+        APPROVED: 'अभी कोई Active Teacher नहीं है।',
+        REJECTED: 'कोई Rejected Teacher नहीं है।'
+      };
+      container.innerHTML = `<div class="col-span-full p-10 text-center rounded-3xl border-2 border-dashed border-slate-300 bg-white text-slate-500 font-bold"><i class="fa-solid fa-folder-open text-3xl text-slate-300 mb-2"></i><br>${emptyLabels[currentTeacherSubTab]}</div>`;
+      return;
     }
-    if (!confirm('क्या आप इस शिक्षक का रजिस्ट्रेशन Approve करना चाहते हैं?')) return;
+
+    container.innerHTML = list.map(t => {
+      const uid = t.uid;
+      const name = escapeTeacherHtml(t.name || t.teacherName || 'नाम उपलब्ध नहीं');
+      const email = escapeTeacherHtml(t.email || '');
+      const phone = escapeTeacherHtml(t.phone || t.mobile || '—');
+      const subject = escapeTeacherHtml(t.subject || '—');
+      const cls = escapeTeacherHtml(t.className || t.assignedClass || t.class || '—');
+      const joiningDate = escapeTeacherHtml(t.joiningDate || '—');
+      const teacherId = escapeTeacherHtml(t.teacherId || '—');
+      const photo = t.photoURL
+        ? `<img src="${escapeTeacherHtml(t.photoURL)}" alt="" class="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-100 shadow-sm">`
+        : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-violet-100 text-indigo-700 flex items-center justify-center text-xl shadow-sm"><i class="fa-solid fa-user-tie"></i></div>`;
+
+      let badge = '';
+      let borderCls = 'border-slate-200';
+      let actions = '';
+      if (currentTeacherSubTab === 'PENDING') {
+        badge = '<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-black text-[10px]">PENDING</span>';
+        borderCls = 'border-amber-200';
+        actions = `
+          <button type="button" class="btn-approve-teacher flex-1 glow-btn-emerald text-white px-4 py-2.5 rounded-xl font-black text-xs" data-uid="${safeUidAttr(uid)}">
+            <i class="fa-solid fa-check mr-1"></i> Approve
+          </button>
+          <button type="button" class="btn-reject-teacher flex-1 glow-btn-rose text-white px-4 py-2.5 rounded-xl font-black text-xs" data-uid="${safeUidAttr(uid)}">
+            <i class="fa-solid fa-xmark mr-1"></i> Reject
+          </button>`;
+      } else if (currentTeacherSubTab === 'APPROVED') {
+        badge = '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-black text-[10px]"><i class="fa-solid fa-circle-check mr-1"></i>ACTIVE</span>';
+        borderCls = 'border-emerald-200';
+        actions = `
+          <button type="button" class="btn-reject-teacher w-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 px-4 py-2 rounded-xl font-black text-xs transition" data-uid="${safeUidAttr(uid)}">
+            <i class="fa-solid fa-ban mr-1"></i> Deactivate / Reject
+          </button>`;
+      } else {
+        badge = '<span class="bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full font-black text-[10px]">REJECTED</span>';
+        borderCls = 'border-rose-200';
+        actions = `
+          <button type="button" class="btn-approve-teacher w-full glow-btn-emerald text-white px-4 py-2 rounded-xl font-black text-xs" data-uid="${safeUidAttr(uid)}">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Re-Approve (Active करें)
+          </button>`;
+      }
+
+      return `<div class="bg-white border-2 ${borderCls} rounded-3xl p-4 shadow-sm hover:shadow-md transition space-y-3">
+        <div class="flex items-center gap-3">
+          ${photo}
+          <div class="min-w-0 flex-1">
+            <div class="font-black text-slate-900 truncate">${name}</div>
+            <div class="text-[11px] text-slate-500 truncate">${email}</div>
+            <div class="text-[10px] font-black text-indigo-600 mt-0.5">ID: ${teacherId}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 rounded-2xl p-3 border border-slate-100">
+          <div><span class="text-slate-400 font-bold block text-[10px]">Mobile</span><b>${phone}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Joining Date</span><b>${joiningDate}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Subject</span><b>${subject}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Class</span><b>${cls}</b></div>
+        </div>
+        <div class="flex gap-2">${actions}</div>
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('.btn-approve-teacher').forEach(btn => {
+      btn.addEventListener('click', () => approveTeacherRegistration(btn.getAttribute('data-uid')));
+    });
+    container.querySelectorAll('.btn-reject-teacher').forEach(btn => {
+      btn.addEventListener('click', () => rejectTeacherRegistration(btn.getAttribute('data-uid')));
+    });
+  }
+
+  async function approveTeacherRegistration(uid) {
+    if (!uid) return;
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return;
     showScreenLoader();
     try {
       const ref = db.collection('teacher_profiles').doc(uid);
       const snap = await ref.get();
-      if (!snap.exists) throw new Error('Teacher profile not found: ' + uid);
+      if (!snap.exists) throw new Error('Teacher profile not found');
       const t = snap.data() || {};
       await ref.update({
         status: 'APPROVED',
         approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        approvedBy: auth.currentUser.email,
-        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        reviewedBy: auth.currentUser.uid
+        approvedBy: auth.currentUser.email
       });
       let teachersList = JSON.parse(localStorage.getItem('smart_school_teachers') || '[]');
-      if (!teachersList.some(x => x.uid === uid)) {
+      const existing = teachersList.find(x => x.uid === uid);
+      if (existing) {
+        existing.status = 'APPROVED';
+      } else {
         teachersList.push({
           uid,
           teacherId: t.teacherId || '',
@@ -664,15 +1100,13 @@
           assignedClass: t.assignedClass || t.className || t.class || '',
           status: 'APPROVED'
         });
-        localStorage.setItem('smart_school_teachers', JSON.stringify(teachersList));
       }
-      try { await syncHeadCloud(); } catch (e) { console.warn(e); }
-      showUniquePopup('success', 'Teacher Approved', 'शिक्षक Approve हो गया। अब वो Google login करके Dashboard खोल सकते हैं।');
+      localStorage.setItem('smart_school_teachers', JSON.stringify(teachersList));
+      try { await syncHeadCloud(); } catch (e) {}
       await renderTeacherApprovals();
-      updatePendingBadges();
+      showUniquePopup('success', 'Teacher Active हो गया!', 'शिक्षक Approve होकर Active Teachers लिस्ट में चला गया है।');
     } catch (err) {
-      console.error(err);
-      alert('Approve नहीं हुआ:\n' + (err.message || 'Firestore error') + '\n\nRules में teacher_profiles update permission check करें।');
+      showUniquePopup('error', 'Approve नहीं हुआ', err.message || 'Firestore error');
     } finally {
       forceHideScreenLoader();
     }
@@ -680,52 +1114,128 @@
   window.approveTeacherRegistration = approveTeacherRegistration;
 
   async function rejectTeacherRegistration(uid) {
-    if (!uid) return alert('Invalid teacher id');
-    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-      return alert('केवल अधिकृत Headmaster आवेदन reject कर सकता है।');
-    }
-    if (!confirm('क्या आप इस शिक्षक का आवेदन Reject करना चाहते हैं?')) return;
+    if (!uid) return;
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return;
     showScreenLoader();
     try {
       await db.collection('teacher_profiles').doc(uid).update({
         status: 'REJECTED',
         rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        rejectedBy: auth.currentUser.email,
-        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        reviewedBy: auth.currentUser.uid
+        rejectedBy: auth.currentUser.email
       });
-      showUniquePopup('success', 'Request Rejected', 'शिक्षक का आवेदन Reject कर दिया गया है।');
       await renderTeacherApprovals();
-      updatePendingBadges();
+      showUniquePopup('reject', 'Teacher Rejected', 'शिक्षक को Rejected लिस्ट में भेज दिया गया है।');
     } catch (err) {
-      console.error(err);
-      alert('Reject नहीं हुआ:\n' + (err.message || 'Firestore error'));
+      showUniquePopup('error', 'Reject नहीं हुआ', err.message || 'Firestore error');
     } finally {
       forceHideScreenLoader();
     }
   }
   window.rejectTeacherRegistration = rejectTeacherRegistration;
 
+  // ===== STUDENTS: PENDING_HM / PENDING_CT / APPROVED (ACTIVE) / REJECTED =====
   function renderStudentApprovalRequests() {
     const container = document.getElementById('admin-student-approval-list');
     if (!container) return;
     const cf = document.getElementById('admin-class-filter-select')?.value || 'ALL';
     const q = (document.getElementById('search-student-app-suffix')?.value || '').toLowerCase().trim();
-    const list = studentApprovalRequests.filter(r =>
-      (cf === 'ALL' || r.student?.className === cf) &&
-      (!q || (r.appNumber || '').toLowerCase().includes(q))
-    );
-    container.innerHTML = list.length ? list.map((req) => {
-      const idx = studentApprovalRequests.indexOf(req);
-      return `<div class="bg-white border rounded-2xl p-4 space-y-2 shadow-sm">
-        <div class="flex justify-between font-bold text-sm"><span>App No: ${escapeTeacherHtml(req.appNumber)} (${escapeTeacherHtml(req.type)})</span><span class="text-xs">${escapeTeacherHtml(req.status)}</span></div>
-        <div class="text-xs">Name: <b>${escapeTeacherHtml(req.student?.name||'')}</b> | Class: ${escapeTeacherHtml(req.student?.className||'')} | Roll: ${escapeTeacherHtml(req.student?.roll||'')}</div>
-        <div class="flex gap-2 pt-1">
-          <button onclick="approveStudentAction(${idx})" class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Approve</button>
-          <button onclick="rejectStudentAction(${idx})" class="bg-red-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Reject</button>
+
+    let list = studentApprovalRequests.map((req, realIndex) => ({ req, realIndex })).filter(({ req }) => {
+      const st = req.status || 'PENDING_HM';
+      const matchesTab = st === currentStudentSubTab;
+      const s = req.student || {};
+      const matchesClass = (cf === 'ALL' || String(s.className || '').toUpperCase().trim() === cf);
+      const hay = `${req.appNumber || ''} ${s.name || ''} ${s.roll || ''} ${s.parentName || ''}`.toLowerCase();
+      return matchesTab && matchesClass && (!q || hay.includes(q));
+    });
+
+    if (!list.length) {
+      const labels = {
+        PENDING_HM: 'कोई Pending Student Request नहीं है।',
+        PENDING_CT: 'कोई छात्र CT Fix (Returned) में नहीं है।',
+        APPROVED: 'इस फ़िल्टर में कोई Active Student नहीं मिला।',
+        REJECTED: 'कोई Rejected Student नहीं है।'
+      };
+      container.innerHTML = `<div class="col-span-full p-10 text-center rounded-3xl border-2 border-dashed border-slate-300 bg-white text-slate-500 font-bold"><i class="fa-solid fa-user-slash text-3xl text-slate-300 mb-2"></i><br>${labels[currentStudentSubTab]}</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(({ req, realIndex }) => {
+      const s = req.student || {};
+      const isAdd = req.type !== 'DELETE';
+      const name = escapeTeacherHtml(s.name || '—');
+      const cls = escapeTeacherHtml(s.className || '—');
+      const roll = escapeTeacherHtml(s.roll || '—');
+      const parent = escapeTeacherHtml(s.parentName || '—');
+      const phone = escapeTeacherHtml(s.parentPhone || '—');
+      const addedBy = escapeTeacherHtml(s.addedBy || 'Teacher');
+      const remark = req.remark ? `<div class="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-2.5 font-semibold"><i class="fa-solid fa-comment-dots mr-1"></i><b>Remark:</b> ${escapeTeacherHtml(req.remark)}</div>` : '';
+
+      let badge = '';
+      let borderCls = 'border-slate-200';
+      let actions = '';
+      if (currentStudentSubTab === 'PENDING_HM') {
+        badge = `<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-black text-[10px]">PENDING (${isAdd ? 'ADD' : 'DEL'})</span>`;
+        borderCls = 'border-amber-200';
+        actions = `
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="approveStudentAction(${realIndex})" class="glow-btn-emerald text-white py-2.5 rounded-xl text-[11px] font-black">
+              <i class="fa-solid fa-check"></i> Approve
+            </button>
+            <button onclick="openRemarkModal('CT_FIX', ${realIndex})" class="glow-btn-indigo text-white py-2.5 rounded-xl text-[11px] font-black">
+              <i class="fa-solid fa-rotate-left"></i> CT Fix
+            </button>
+            <button onclick="openRemarkModal('REJECT', ${realIndex})" class="glow-btn-rose text-white py-2.5 rounded-xl text-[11px] font-black">
+              <i class="fa-solid fa-ban"></i> Reject
+            </button>
+          </div>`;
+      } else if (currentStudentSubTab === 'PENDING_CT') {
+        badge = '<span class="bg-purple-100 text-purple-800 px-2.5 py-1 rounded-full font-black text-[10px]">SENT TO CT</span>';
+        borderCls = 'border-purple-200';
+        actions = `
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="approveStudentAction(${realIndex})" class="glow-btn-emerald text-white py-2.5 rounded-xl text-[11px] font-black">
+              <i class="fa-solid fa-check"></i> Direct Approve
+            </button>
+            <button onclick="openRemarkModal('REJECT', ${realIndex})" class="glow-btn-rose text-white py-2.5 rounded-xl text-[11px] font-black">
+              <i class="fa-solid fa-ban"></i> Reject
+            </button>
+          </div>`;
+      } else if (currentStudentSubTab === 'APPROVED') {
+        badge = '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-black text-[10px]"><i class="fa-solid fa-circle-check mr-1"></i>ACTIVE</span>';
+        borderCls = 'border-emerald-200';
+        actions = `
+          <div class="text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-center">
+            <i class="fa-solid fa-shield-check mr-1"></i> स्कूल में Active छात्र के रूप में दर्ज है
+          </div>`;
+      } else {
+        badge = '<span class="bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full font-black text-[10px]">REJECTED</span>';
+        borderCls = 'border-rose-200';
+        actions = `
+          <button onclick="approveStudentAction(${realIndex})" class="w-full glow-btn-emerald text-white py-2.5 rounded-xl text-xs font-black">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Re-Approve (Active करें)
+          </button>`;
+      }
+
+      return `<div class="bg-white border-2 ${borderCls} rounded-3xl p-4 shadow-sm hover:shadow-md transition space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-xl">${escapeTeacherHtml(req.appNumber || 'APP')}</span>
+          ${badge}
         </div>
+        <div>
+          <h4 class="text-base font-black text-slate-900">${name}</h4>
+          <p class="text-[11px] font-bold text-slate-500">Added by: <span class="text-indigo-600">${addedBy}</span></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-3 border border-slate-100">
+          <div><span class="text-slate-400 font-bold block text-[10px]">Class</span><b>${cls}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Roll No</span><b>${roll}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Parent</span><b>${parent}</b></div>
+          <div><span class="text-slate-400 font-bold block text-[10px]">Mobile</span><b>${phone}</b></div>
+        </div>
+        ${remark}
+        ${actions}
       </div>`;
-    }).join('') : '<div class="text-center py-10 text-slate-400 font-bold">No requests</div>';
+    }).join('');
   }
   window.renderStudentApprovalRequests = renderStudentApprovalRequests;
 
@@ -734,30 +1244,36 @@
     if (!req) return;
     req.status = 'APPROVED';
     req.approvedAt = Date.now();
+    req.remark = '';
     const s = students.find(x => x.appNumber === req.appNumber || (x.name === req.student?.name && x.roll === req.student?.roll));
-    if (s) s.status = 'APPROVED';
+    if (req.type === 'DELETE') {
+      const idx = students.indexOf(s);
+      if (idx > -1) students.splice(idx, 1);
+    } else if (s) {
+      s.status = 'APPROVED';
+    } else if (req.student) {
+      students.push({ ...req.student, status: 'APPROVED' });
+    }
     localStorage.setItem('smart_school_students', JSON.stringify(students));
     localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
-    syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
-    showUniquePopup('success', 'Approved', 'Student request approved.');
-  }
-  function rejectStudentAction(i) {
-    if (!studentApprovalRequests[i]) return;
-    studentApprovalRequests[i].status = 'REJECTED';
-    localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
-    syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
+    syncHeadCloud();
+    updatePendingBadges();
+    renderStudentApprovalRequests();
+    showUniquePopup('success', 'Student Active हो गया!', 'छात्र Pending से हटकर Active Students लिस्ट में चला गया है।');
   }
   window.approveStudentAction = approveStudentAction;
-  window.rejectStudentAction = rejectStudentAction;
 
+  // ===== COMPLAINTS, ABSENT CALLS, CIRCULARS, LEAVES, REQUESTS =====
   function renderStudentComplaints() {
     const el = document.getElementById('admin-complaints-list');
     if (!el) return;
     const pending = studentComplaints.map((c, i) => ({ c, i })).filter(x => x.c.status === 'PENDING');
     el.innerHTML = pending.length ? pending.map(({ c, i }) =>
-      `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(c.name)}</b> (${escapeTeacherHtml(c.className)}) — ${escapeTeacherHtml(c.reason)}
-      <button onclick="completeComplaint(${i})" class="ml-2 bg-green-600 text-white px-2 py-1 rounded font-bold">Complete</button></div>`
-    ).join('') : '<div class="text-slate-400 font-bold py-8 text-center">No complaints</div>';
+      `<div class="p-4 border border-rose-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div><b class="text-sm text-slate-900">${escapeTeacherHtml(c.name)}</b> <span class="text-rose-600 font-bold">(${escapeTeacherHtml(c.className)})</span><div class="text-slate-600 mt-1">${escapeTeacherHtml(c.reason)}</div></div>
+        <button onclick="completeComplaint(${i})" class="glow-btn-emerald text-white px-4 py-2 rounded-xl font-black text-xs">Complete</button>
+      </div>`
+    ).join('') : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग शिकायत नहीं है।</div>';
   }
   function completeComplaint(i) {
     if (!studentComplaints[i]) return;
@@ -776,28 +1292,31 @@
     if (badge) badge.innerText = 'Total Absent: ' + abs.length;
     const list = document.getElementById('admin-absent-call-list');
     if (list) list.innerHTML = abs.length
-      ? abs.map(s => `<div class="p-3 border rounded-2xl text-xs font-bold bg-white">[${escapeTeacherHtml(s.className)}] Roll ${escapeTeacherHtml(s.roll)} — ${escapeTeacherHtml(s.name)} (${escapeTeacherHtml(s.parentPhone||'-')})</div>`).join('')
-      : '<div class="text-slate-400 font-bold py-8 text-center">No absentees today</div>';
+      ? abs.map(s => `<div class="p-4 border border-slate-200 rounded-2xl text-xs font-bold bg-white flex flex-wrap justify-between items-center gap-2 shadow-sm">
+          <span>[${escapeTeacherHtml(s.className)}] Roll ${escapeTeacherHtml(s.roll)} — <b>${escapeTeacherHtml(s.name)}</b></span>
+          <a href="tel:${escapeTeacherHtml(s.parentPhone||'')}" class="glow-btn-emerald text-white px-3 py-1.5 rounded-xl"><i class="fa-solid fa-phone mr-1"></i>${escapeTeacherHtml(s.parentPhone||'No Phone')}</a>
+        </div>`).join('')
+      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">आज कोई छात्र अनुपस्थित नहीं है।</div>';
   }
   window.renderAbsentCallTracker = renderAbsentCallTracker;
 
   function publishSchoolCircular() {
     const title = document.getElementById('circular-title').value.trim();
     const msg = document.getElementById('circular-msg').value.trim();
-    if (!title || !msg) return showUniquePopup('success', 'Incomplete', 'Title और message दोनों भरें।');
+    if (!title || !msg) return showUniquePopup('warning', 'जानकारी अधूरी', 'Title और message दोनों भरें।');
     schoolCirculars.push({ title, msg, date: getTodayDateString() });
     localStorage.setItem('sps_school_circulars', JSON.stringify(schoolCirculars));
     document.getElementById('circular-title').value = '';
     document.getElementById('circular-msg').value = '';
     syncHeadCloud(); renderSchoolCircularsList();
-    showUniquePopup('success', 'Published', 'Circular broadcast हो गया।');
+    showUniquePopup('success', 'Circular Published', 'सर्कुलर सफलतापूर्वक जारी हो गया।');
   }
   function renderSchoolCircularsList() {
     const el = document.getElementById('admin-circulars-list');
     if (!el) return;
     el.innerHTML = schoolCirculars.length
-      ? schoolCirculars.slice().reverse().map(c => `<div class="p-3 border rounded-xl text-xs bg-white"><b>${escapeTeacherHtml(c.title)}</b> (${escapeTeacherHtml(c.date)}): ${escapeTeacherHtml(c.msg)}</div>`).join('')
-      : 'No circulars';
+      ? schoolCirculars.slice().reverse().map(c => `<div class="p-3.5 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm"><b class="text-amber-800">${escapeTeacherHtml(c.title)}</b> <span class="text-slate-400">(${escapeTeacherHtml(c.date)})</span><p class="text-slate-600 mt-1">${escapeTeacherHtml(c.msg)}</p></div>`).join('')
+      : '<div class="text-slate-400 font-bold text-xs py-4">No active circulars.</div>';
   }
   window.publishSchoolCircular = publishSchoolCircular;
   window.renderSchoolCircularsList = renderSchoolCircularsList;
@@ -807,10 +1326,14 @@
     const el = document.getElementById('admin-leave-list');
     if (!el) return;
     el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(l.name||'')}</b> (${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')}): ${escapeTeacherHtml(l.reason||'')}
-        <button onclick="approveStudentLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button>
-        <button onclick="rejectStudentLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1 font-bold">Reject</button></div>`).join('')
-      : '<div class="text-slate-400 font-bold py-8 text-center">No pending leaves</div>';
+      ? pending.map(({ l, realIndex }) => `<div class="p-4 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div><b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b> <span class="text-indigo-600 font-bold">(${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')})</span><div class="text-slate-600 mt-1">${escapeTeacherHtml(l.reason||'')}</div></div>
+          <div class="flex gap-2">
+            <button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black">Approve</button>
+            <button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black">Reject</button>
+          </div>
+        </div>`).join('')
+      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग student leave नहीं है।</div>';
   }
   function approveStudentLeave(i) {
     if (!studentLeaveRequests[i]) return;
@@ -834,10 +1357,14 @@
     const el = document.getElementById('admin-teacher-leave-list');
     if (!el) return;
     el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(l.name||'')}</b> (${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')}): ${escapeTeacherHtml(l.reason||'')}
-        <button onclick="approveTeacherLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button>
-        <button onclick="rejectTeacherLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1 font-bold">Reject</button></div>`).join('')
-      : '<div class="text-slate-400 font-bold py-8 text-center">No pending teacher leaves</div>';
+      ? pending.map(({ l, realIndex }) => `<div class="p-4 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div><b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b> <span class="text-amber-600 font-bold">(${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')})</span><div class="text-slate-600 mt-1">${escapeTeacherHtml(l.reason||'')}</div></div>
+          <div class="flex gap-2">
+            <button onclick="approveTeacherLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black">Approve</button>
+            <button onclick="rejectTeacherLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black">Reject</button>
+          </div>
+        </div>`).join('')
+      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग teacher leave नहीं है।</div>';
   }
   function approveTeacherLeave(i) {
     if (!teacherLeaveRequests[i]) return;
@@ -861,9 +1388,11 @@
     const el = document.getElementById('admin-req-list');
     if (!el) return;
     el.innerHTML = pending.length
-      ? pending.map(({ r, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm">Time until <b>${escapeTeacherHtml(r.targetTime||'-')}</b>: ${escapeTeacherHtml(r.reason||'')}
-        <button onclick="approveTimeExtensionRequest(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button></div>`).join('')
-      : '<div class="text-slate-400 font-bold py-8 text-center">No pending requests</div>';
+      ? pending.map(({ r, realIndex }) => `<div class="p-4 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div>Time until <b class="text-indigo-700">${escapeTeacherHtml(r.targetTime||'-')}</b>: ${escapeTeacherHtml(r.reason||'')}</div>
+          <button onclick="approveTimeExtensionRequest(${realIndex})" class="glow-btn-emerald text-white px-4 py-2 rounded-xl font-black">Approve</button>
+        </div>`).join('')
+      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग समय रिक्वेस्ट नहीं है।</div>';
   }
   function approveTimeExtensionRequest(realIndex) {
     if (!pendingRequests[realIndex]) return;
@@ -875,41 +1404,37 @@
     }
     localStorage.setItem('sps_pending_requests', JSON.stringify(pendingRequests));
     syncHeadCloud(); updatePendingBadges(); renderAdminRequests();
-    showUniquePopup('success', 'Time Extended', 'अटेंडेंस समय सीमा approve कर दी गई।');
+    showUniquePopup('success', 'Time Extended', 'अटेंडेंस समय सीमा बढ़ा दी गई है।');
   }
   window.renderAdminRequests = renderAdminRequests;
   window.approveTimeExtensionRequest = approveTimeExtensionRequest;
 
-  function openAdmissionAdminFromHeadmaster() {
-    showUniquePopup('success', 'Admissions', 'Admission data मुख्य School Portal से sync होकर Student Requests में दिखता है। Teacher Approvals से नए शिक्षक Approve करें।');
-    switchAdminTab('student-approvals');
-  }
   function downloadApprovedStudentsReportPDF() {
     const selectedClassFilter = (document.getElementById('admin-class-filter-select')?.value || 'ALL').toUpperCase().trim();
     const approvedList = studentApprovalRequests.filter(r => {
       const s = r.student || {};
       return r.status === 'APPROVED' && (selectedClassFilter === 'ALL' || String(s.className||'').toUpperCase().trim() === selectedClassFilter);
     });
-    if (!approvedList.length) return showUniquePopup('success', 'No Data', 'कोई approved student report नहीं मिली।');
+    if (!approvedList.length) return showUniquePopup('warning', 'No Data', 'कोई approved student report नहीं मिली।');
     const rows = approvedList.map((req, idx) => {
       const s = req.student || {};
       return `<tr><td>${idx+1}</td><td>${req.appNumber||'-'}</td><td>${s.name||'-'}</td><td>${s.className||'-'}</td><td>${s.roll||'-'}</td><td>${s.parentName||'-'} (${s.parentPhone||'-'})</td></tr>`;
     }).join('');
     const w = window.open('', '_blank');
-    w.document.write(`<!DOCTYPE html><html><head><title>Approved Students</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px}th{background:#4338ca;color:#fff}</style></head><body><h2>Approved Students</h2><p>Class: <b>${selectedClassFilter}</b></p><table><thead><tr><th>#</th><th>App</th><th>Name</th><th>Class</th><th>Roll</th><th>Parent</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=function(){window.print()}<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>Active Students</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px}th{background:#4338ca;color:#fff}</style></head><body><h2>Active Students Report</h2><p>Class: <b>${selectedClassFilter}</b></p><table><thead><tr><th>#</th><th>App</th><th>Name</th><th>Class</th><th>Roll</th><th>Parent</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=function(){window.print()}<\/script></body></html>`);
     w.document.close();
   }
   function saveNewAdminPin() {
     const newPin = (document.getElementById('new-admin-pin')?.value || '').trim();
-    if (newPin.length < 3) return showUniquePopup('success', 'Invalid PIN', 'PIN कम से कम 3-4 अंकों का होना चाहिए।');
+    if (newPin.length < 3) return showUniquePopup('warning', 'Invalid PIN', 'PIN कम से कम 3-4 अंकों का होना चाहिए।');
     localStorage.setItem('sps_admin_pin', newPin);
     document.getElementById('new-admin-pin').value = '';
     syncHeadCloud();
-    showUniquePopup('success', 'PIN Saved', 'PIN सेव हो गया।');
+    showUniquePopup('success', 'PIN Saved', 'नया PIN सेव हो गया।');
   }
   function saveAdminSignatureName() {
     const signName = (document.getElementById('admin-sign-name')?.value || '').trim().toUpperCase();
-    if (!signName) return showUniquePopup('success', 'Name Required', 'Signature name दर्ज करें।');
+    if (!signName) return showUniquePopup('warning', 'Name Required', 'Signature name दर्ज करें।');
     localStorage.setItem('sps_admin_signature_name', signName);
     syncHeadCloud();
     showUniquePopup('success', 'Signature Saved', 'Signature name सेव हो गया।');
@@ -924,15 +1449,11 @@
     const hours = parseInt(localStorage.getItem('sps_cleanup_hours') || '24', 10);
     const limitMs = hours * 60 * 60 * 1000;
     const now = Date.now();
-    studentApprovalRequests = studentApprovalRequests.filter(req => {
-      if (req.status === 'APPROVED' && req.approvedAt && (now - req.approvedAt > limitMs)) return false;
-      return true;
-    });
+    studentApprovalRequests = studentApprovalRequests.filter(req => !(req.status === 'APPROVED' && req.approvedAt && (now - req.approvedAt > limitMs)));
     localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
     syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
-    showUniquePopup('success', 'Cleanup Done', 'Expired requests साफ़।');
+    showUniquePopup('success', 'Cleanup Done', 'Expired requests साफ़ हो गईं।');
   }
-  window.openAdmissionAdminFromHeadmaster = openAdmissionAdminFromHeadmaster;
   window.downloadApprovedStudentsReportPDF = downloadApprovedStudentsReportPDF;
   window.saveNewAdminPin = saveNewAdminPin;
   window.saveAdminSignatureName = saveAdminSignatureName;
@@ -941,7 +1462,6 @@
 
   async function syncHeadCloud() {
     if (!auth.currentUser) return;
-    showScreenLoader();
     try {
       const data = {};
       for (let i = 0; i < localStorage.length; i++) {
@@ -956,8 +1476,6 @@
       }, { merge: true });
     } catch (err) {
       console.warn('syncHeadCloud failed:', err);
-    } finally {
-      forceHideScreenLoader();
     }
   }
   window.syncHeadCloud = syncHeadCloud;
@@ -1001,7 +1519,7 @@
       renderStudentLeaveRequests();
       renderTeacherLeaveRequests();
       renderAdminRequests();
-      showUniquePopup('success', 'Refreshed', 'सभी panels अपडेट हो गए।');
+      showUniquePopup('success', 'Refreshed', 'सभी Panels सफलतापूर्वक अपडेट हो गए।');
     } finally {
       forceHideScreenLoader();
     }
