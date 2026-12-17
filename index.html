@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Head Panel | Smart Public School Andharkotha</title>
+    <title>Headmaster Dashboard | Smart Public School Andharkotha</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -15,895 +15,985 @@
             100% { transform: scale(1); opacity: 1; }
         }
         .animate-pop { animation: modalPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
-
         #global-loader-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            background: rgba(15, 23, 42, 0.72);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 1;
-            transition: opacity 0.2s ease;
+            position: fixed; inset: 0; z-index: 9999;
+            background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 1; transition: opacity 0.2s ease;
         }
-        #global-loader-overlay.loader-hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
+        #global-loader-overlay.loader-hidden { opacity: 0; pointer-events: none; }
         .loader-spinner {
-            width: 52px;
-            height: 52px;
-            border: 5px solid rgba(255, 255, 255, 0.22);
-            border-top-color: #facc15;
-            border-radius: 50%;
-            animation: spinRing 0.75s linear infinite;
+            width: 52px; height: 52px;
+            border: 5px solid rgba(255,255,255,.22); border-top-color: #facc15;
+            border-radius: 50%; animation: spinRing .75s linear infinite;
         }
-        @keyframes spinRing {
-            to { transform: rotate(360deg); }
+        @keyframes spinRing { to { transform: rotate(360deg); } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .menu-btn.active {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff; box-shadow: 0 8px 20px rgba(79,70,229,.35);
+        }
+        .menu-btn.active .menu-icon {
+            background: rgba(255,255,255,.2); color: #fff;
+        }
+        .stat-card {
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            border: 1px solid #e2e8f0;
+        }
+        #sidebar {
+            transition: transform 0.25s ease;
+        }
+        @media (max-width: 1023px) {
+            #sidebar.mobile-closed { transform: translateX(-100%); }
         }
     </style>
 </head>
-<body class="bg-slate-900 font-sans">
-    <!-- FULL SCREEN SPINNER OVERLAY (single instance only) -->
+<body class="bg-slate-100 font-sans text-slate-800">
     <div id="global-loader-overlay" class="loader-hidden" aria-hidden="true">
         <div class="loader-spinner"></div>
     </div>
 
-
-    <!-- UNIVERSAL DYNAMIC POPUP MODAL -->
+    <!-- POPUP -->
     <div id="dynamic-popup" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-gray-100 animate-pop relative overflow-hidden">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl animate-pop relative overflow-hidden">
             <div id="popup-accent-bar" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-green-400 to-emerald-600"></div>
-            <div id="popup-icon-box" class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner">
+            <div id="popup-icon-box" class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl">
                 <i id="popup-icon" class="fa-solid fa-check"></i>
             </div>
             <div class="space-y-1">
-                <h3 class="text-xl font-extrabold text-gray-800 tracking-tight" id="popup-title">Operation Successful</h3>
-                <p class="text-xs font-medium text-gray-500 leading-relaxed" id="popup-desc">Your action has been recorded in the system.</p>
+                <h3 class="text-xl font-extrabold text-gray-800" id="popup-title">Operation Successful</h3>
+                <p class="text-xs font-medium text-gray-500" id="popup-desc">Done.</p>
             </div>
-            <div id="popup-action-container" class="pt-2">
-                <button onclick="closeDynamicPopup()" id="popup-btn" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 rounded-2xl font-bold text-sm shadow-lg">
-                    ठीक है, समझ गए (OK)
+            <button onclick="closeDynamicPopup()" id="popup-btn" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 rounded-2xl font-bold text-sm">ठीक है (OK)</button>
+        </div>
+    </div>
+
+    <!-- SIGN IN -->
+    <div id="head-signin-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-slate-900 to-violet-950">
+        <div class="w-full max-w-md">
+            <div class="text-center text-white mb-6 space-y-2">
+                <div class="inline-flex w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-300/30 items-center justify-center">
+                    <i class="fa-solid fa-user-shield text-amber-300 text-3xl"></i>
+                </div>
+                <h1 class="text-2xl font-black tracking-tight">Headmaster Dashboard</h1>
+                <p class="text-sm text-indigo-200">Smart Public School Andharkotha</p>
+            </div>
+            <div class="bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+                <p class="text-xs text-center text-slate-600 font-semibold">
+                    Authorized Gmail:
+                    <span class="text-indigo-700 font-black">bmd25403@gmail.com</span>
+                </p>
+                <button onclick="signInHeadPanel()" class="w-full flex items-center justify-center gap-3 border-2 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 py-3.5 rounded-2xl text-sm font-bold transition">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
+                    Sign in with Google
+                </button>
+                <p id="head-auth-msg" class="text-xs text-red-600 font-bold text-center hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULL DASHBOARD -->
+    <div id="head-panel-wrapper" class="hidden min-h-screen">
+        <!-- Top bar -->
+        <header class="sticky top-0 z-30 bg-slate-900 text-white px-3 sm:px-5 py-3 flex items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="menu-toggle-btn" onclick="toggleSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="min-w-0">
+                    <div class="font-black text-sm sm:text-base truncate">Headmaster Control Center</div>
+                    <div class="text-[10px] text-indigo-200 truncate">Smart Public School · Andharkotha</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="head-live-clock" class="hidden sm:inline text-[11px] bg-white/10 px-2.5 py-1.5 rounded-lg font-semibold"></span>
+                <button onclick="refreshAllPanels()" class="text-[11px] bg-indigo-500 hover:bg-indigo-400 px-3 py-2 rounded-xl font-bold">
+                    <i class="fa-solid fa-rotate"></i> <span class="hidden sm:inline">Refresh</span>
+                </button>
+                <button onclick="closeAdminModal()" class="text-[11px] bg-red-600 hover:bg-red-500 px-3 py-2 rounded-xl font-bold">
+                    <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Logout</span>
                 </button>
             </div>
-        </div>
-    </div>
+        </header>
 
-    <!-- HEAD PANEL SIGN-IN SCREEN -->
-    <div id="head-signin-screen" class="fixed inset-0 bg-indigo-950 z-40 flex flex-col items-center justify-center p-4 space-y-5">
-        <div class="text-center text-white space-y-1.5">
-            <i class="fa-solid fa-user-shield text-amber-400 text-4xl"></i>
-            <h2 class="text-2xl font-black">Head Panel Sign-In</h2>
-            <p class="text-xs text-indigo-200">Smart Public School Andharkotha</p>
-        </div>
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
-            <p class="text-xs font-semibold text-gray-600">Authorized Gmail: <span class="font-bold text-indigo-700">bmd25403@gmail.com</span></p>
-            <button onclick="signInHeadPanel()" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-200 py-3 px-4 rounded-xl text-sm font-bold shadow-md transition transform active:scale-95">
-                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5">
-                <span>Sign in with Google</span>
-            </button>
-            <p id="head-auth-msg" class="text-xs text-red-600 font-bold hidden"></p>
-        </div>
-    </div>
+        <div class="flex min-h-[calc(100vh-56px)] relative">
+            <!-- Mobile sidebar backdrop -->
+            <div id="sidebar-backdrop" onclick="closeSidebar()" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
 
-    <!-- HEAD PANEL WRAPPER -->
-    <div id="head-panel-wrapper" class="hidden">
-    <!-- HEADMASTER CONTROL PANEL MODAL -->
-    <div id="admin-modal" class="min-h-screen bg-slate-900 flex items-center justify-center p-2 sm:p-6">
-        <div class="bg-white rounded-3xl w-full max-w-6xl p-4 sm:p-6 space-y-4 shadow-2xl h-[95vh] flex flex-col justify-between animate-pop">
-            
-            <!-- ADMIN HEADER -->
-            <div class="flex justify-between items-center border-b pb-3 shrink-0">
-                <div class="flex items-center gap-3">
-                    <button onclick="closeAdminModal()" class="bg-gray-100 hover:bg-indigo-50 text-indigo-700 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                        <i class="fa-solid fa-arrow-left"></i> Exit Dashboard
-                    </button>
-                    <h3 class="text-base sm:text-xl font-black text-gray-800 flex items-center gap-2">
-                        <i class="fa-solid fa-user-shield text-indigo-600 text-xl"></i> Headmaster Approval & Control Dashboard
-                    </h3>
+            <!-- SIDE MENU -->
+            <aside id="sidebar" class="mobile-closed fixed lg:static inset-y-0 left-0 z-30 w-72 bg-white border-r border-slate-200 flex flex-col shadow-xl lg:shadow-none lg:translate-x-0 pt-[56px] lg:pt-0">
+                <div class="p-4 border-b bg-gradient-to-r from-indigo-50 to-violet-50">
+                    <div class="text-[10px] uppercase tracking-wider font-bold text-indigo-500 mb-1">Navigation Menu</div>
+                    <div class="font-black text-slate-800 text-sm">सभी Functions</div>
                 </div>
-                <button onclick="closeAdminModal()" class="text-gray-400 hover:text-red-600 transition p-1"><i class="fa-solid fa-circle-xmark text-2xl"></i></button>
-            </div>
-
-            <!-- MAIN CONTROLS VIEW -->
-            <div id="admin-controls" class="flex-1 flex flex-col space-y-3 overflow-hidden">
-                
-                <!-- SUMMARY CARDS -->
-                <div class="grid grid-cols-5 gap-2 text-center shrink-0">
-                    <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-2xl">
-                        <p class="text-[10px] text-blue-600 font-bold uppercase">Total</p>
-                        <h4 class="text-base sm:text-lg font-black text-blue-900 mt-0.5" id="hm-card-total">0</h4>
-                    </div>
-                    <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-2xl">
-                        <p class="text-[10px] text-amber-600 font-bold uppercase">Pending</p>
-                        <h4 class="text-base sm:text-lg font-black text-amber-900 mt-0.5" id="hm-card-pending-hm">0</h4>
-                    </div>
-                    <div class="bg-purple-50 border border-purple-200 p-2.5 rounded-2xl">
-                        <p class="text-[10px] text-purple-600 font-bold uppercase">CT Fix</p>
-                        <h4 class="text-base sm:text-lg font-black text-purple-900 mt-0.5" id="hm-card-pending-ct">0</h4>
-                    </div>
-                    <div class="bg-green-50 border border-green-200 p-2.5 rounded-2xl">
-                        <p class="text-[10px] text-green-600 font-bold uppercase">Approved</p>
-                        <h4 class="text-base sm:text-lg font-black text-green-900 mt-0.5" id="hm-card-approved">0</h4>
-                    </div>
-                    <div class="bg-red-50 border border-red-200 p-2.5 rounded-2xl">
-                        <p class="text-[10px] text-red-600 font-bold uppercase">Rejected</p>
-                        <h4 class="text-base sm:text-lg font-black text-red-900 mt-0.5" id="hm-card-rejected">0</h4>
-                    </div>
+                <nav class="flex-1 overflow-y-auto p-3 space-y-1.5 no-scrollbar">
+                    <button class="menu-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="home" onclick="switchAdminTab('home')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center"><i class="fa-solid fa-gauge-high"></i></span>
+                        <span class="flex-1">Dashboard Home</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="teacher-approvals" onclick="switchAdminTab('teacher-approvals')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
+                        <span class="flex-1">Teacher Approvals</span>
+                        <span id="teacher-approval-count" class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="student-approvals" onclick="switchAdminTab('student-approvals')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-user-graduate"></i></span>
+                        <span class="flex-1">Student Requests</span>
+                        <span id="hm-menu-pending" class="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="complaints" onclick="switchAdminTab('complaints')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        <span class="flex-1">Student Complaints</span>
+                        <span id="complaints-tab-count" class="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="absent-calls" onclick="switchAdminTab('absent-calls')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-green-100 text-green-700 flex items-center justify-center"><i class="fa-solid fa-phone-volume"></i></span>
+                        <span class="flex-1">Absent Call Tracker</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="circulars" onclick="switchAdminTab('circulars')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></span>
+                        <span class="flex-1">School Circulars</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="leaves" onclick="switchAdminTab('leaves')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center"><i class="fa-solid fa-envelope-open-text"></i></span>
+                        <span class="flex-1">Student Leaves</span>
+                        <span id="leave-tab-count" class="text-[10px] bg-violet-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="teacher-leaves" onclick="switchAdminTab('teacher-leaves')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center"><i class="fa-solid fa-user-clock"></i></span>
+                        <span class="flex-1">Teacher Leaves</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="requests" onclick="switchAdminTab('requests')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                        <span class="flex-1">Time / Chance</span>
+                        <span id="req-tab-count" class="text-[10px] bg-cyan-600 text-white px-2 py-0.5 rounded-full font-black">0</span>
+                    </button>
+                    <button class="menu-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-slate-700 hover:bg-slate-50 transition" data-tab="admin-settings" onclick="switchAdminTab('admin-settings')">
+                        <span class="menu-icon w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-gears"></i></span>
+                        <span class="flex-1">Settings & Control</span>
+                    </button>
+                </nav>
+                <div class="p-3 border-t text-[10px] text-slate-400 font-semibold">
+                    MD Ehtesab AI Studio · 2026
                 </div>
+            </aside>
 
-                <!-- TABS BAR -->
-                <div class="flex gap-1.5 border-b pb-2.5 overflow-x-auto shrink-0 no-scrollbar">
-                    <button id="tab-btn-admissions" onclick="openAdmissionAdminFromHeadmaster()" class="text-xs font-bold px-3.5 py-2 bg-emerald-600 text-white rounded-xl shadow shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-graduation-cap"></i> Admissions
-                    </button>
-                    <button id="tab-btn-student-app" onclick="switchAdminTab('student-approvals')" class="text-xs font-bold px-3.5 py-2 bg-indigo-600 text-white rounded-xl shadow shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-check"></i> Student Requests
-                    </button>
-                    <button id="tab-btn-complaints" onclick="switchAdminTab('complaints')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-triangle-exclamation text-red-600"></i> Student Complaints (<span id="complaints-tab-count">0</span>)
-                    </button>
-                    <button id="tab-btn-call" onclick="switchAdminTab('absent-calls')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-phone-volume text-green-600"></i> Absent Parent Call Tracker
-                    </button>
-                    <button id="tab-btn-circular" onclick="switchAdminTab('circulars')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-bullhorn text-amber-600"></i> School Circulars
-                    </button>
-                    <button id="tab-btn-leave" onclick="switchAdminTab('leaves')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-envelope"></i> Student Leaves (<span id="leave-tab-count">0</span>)
-                    </button>
-                    <button id="tab-btn-teacher-leave" onclick="switchAdminTab('teacher-leaves')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-clock"></i> Teacher Leaves
-                    </button>
-                    <button id="tab-btn-teacher-approvals" onclick="switchAdminTab('teacher-approvals')" class="text-xs font-bold px-3.5 py-2 bg-emerald-600 text-white rounded-xl shadow shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-check"></i> Teacher Approvals (<span id="teacher-approval-count">0</span>)
-                    </button>
-                    <button id="tab-btn-req" onclick="switchAdminTab('requests')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Time / Chance (<span id="req-tab-count">0</span>)
-                    </button>
-                    <button id="tab-btn-settings" onclick="switchAdminTab('admin-settings')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-gears text-indigo-600"></i> Settings & Control
-                    </button>
-                </div>
+            <!-- MAIN CONTENT -->
+            <main class="flex-1 min-w-0 p-3 sm:p-5 overflow-y-auto max-h-[calc(100vh-56px)]">
 
-                <!-- TAB 1: STUDENT ADD / DELETE APPROVALS (CLASS-WISE FILTER & PDF REPORT) -->
-                <div id="admin-tab-student-approvals" class="flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div class="flex gap-2 bg-indigo-50 p-3 rounded-2xl border border-indigo-100 items-center flex-wrap">
-                        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                            <span class="font-bold text-indigo-900 shrink-0"><i class="fa-solid fa-filter"></i> Class:</span>
-                            <select id="admin-class-filter-select" onchange="renderStudentApprovalRequests()" class="w-full border-2 border-indigo-200 p-2 rounded-xl font-bold bg-white outline-none text-xs">
-                                <option value="ALL">All Classes (सभी कक्षाएं)</option>
-                            </select>
+                <!-- HOME -->
+                <section id="admin-tab-home" class="space-y-4">
+                    <div class="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">Dashboard Overview</h2>
+                            <p class="text-xs text-slate-500 font-medium">Headmaster full control panel</p>
                         </div>
-                        <div class="flex items-center gap-2 flex-1 min-w-[180px]">
-                            <span class="font-bold text-indigo-900 shrink-0"><i class="fa-solid fa-magnifying-glass"></i> App No:</span>
-                            <div class="flex items-center bg-white border-2 border-indigo-200 rounded-xl px-2 py-1.5 w-full shadow-sm">
-                                <span class="font-extrabold text-indigo-600 mr-1 select-none">APP-</span>
-                                <input type="text" id="search-student-app-suffix" onkeyup="renderStudentApprovalRequests()" placeholder="4821" class="w-full font-bold uppercase outline-none text-xs">
-                            </div>
-                        </div>
-                        <button onclick="downloadApprovedStudentsReportPDF()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                        <button onclick="switchAdminTab('teacher-approvals')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
+                            <i class="fa-solid fa-user-check"></i> Open Teacher Approvals
                         </button>
                     </div>
-                    <div id="admin-student-approval-list" class="space-y-3.5 pb-4">No pending student requests.</div>
-                </div>
-
-                <!-- TAB 1.2: STUDENT COMPLAINTS -->
-                <div id="admin-tab-complaints" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div class="bg-red-50 border border-red-200 p-3.5 rounded-2xl flex justify-between items-center flex-wrap gap-2">
-                        <div>
-                            <h4 class="font-extrabold text-red-900 text-sm"><i class="fa-solid fa-triangle-exclamation text-red-600"></i> शिक्षकों द्वारा दर्ज छात्र शिकायतें (Student Complaints Dashboard)</h4>
-                            <p class="text-xs text-red-700">हेडमास्टर यहाँ शिकायत देख सकते हैं। 'Completed' दबाने पर यह हमेशा के लिए लॉक हो जाएगी।</p>
+                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="stat-card rounded-2xl p-4">
+                            <p class="text-[10px] font-bold uppercase text-blue-600">Total Requests</p>
+                            <h3 id="hm-card-total" class="text-2xl font-black text-blue-900 mt-1">0</h3>
+                        </div>
+                        <div class="stat-card rounded-2xl p-4">
+                            <p class="text-[10px] font-bold uppercase text-amber-600">Pending HM</p>
+                            <h3 id="hm-card-pending-hm" class="text-2xl font-black text-amber-900 mt-1">0</h3>
+                        </div>
+                        <div class="stat-card rounded-2xl p-4">
+                            <p class="text-[10px] font-bold uppercase text-purple-600">CT Fix</p>
+                            <h3 id="hm-card-pending-ct" class="text-2xl font-black text-purple-900 mt-1">0</h3>
+                        </div>
+                        <div class="stat-card rounded-2xl p-4">
+                            <p class="text-[10px] font-bold uppercase text-green-600">Approved</p>
+                            <h3 id="hm-card-approved" class="text-2xl font-black text-green-900 mt-1">0</h3>
+                        </div>
+                        <div class="stat-card rounded-2xl p-4 col-span-2 lg:col-span-1">
+                            <p class="text-[10px] font-bold uppercase text-red-600">Rejected</p>
+                            <h3 id="hm-card-rejected" class="text-2xl font-black text-red-900 mt-1">0</h3>
                         </div>
                     </div>
-                    <div id="admin-complaints-list" class="space-y-3.5 pb-4">No complaints recorded.</div>
-                </div>
-
-                <!-- TAB 1.5: ABSENT PARENT CALL TRACKER -->
-                <div id="admin-tab-absent-calls" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div class="bg-green-50 border border-green-200 p-3.5 rounded-2xl flex justify-between items-center flex-wrap gap-2">
-                        <div>
-                            <h4 class="font-extrabold text-green-900 text-sm"><i class="fa-solid fa-phone-volume text-green-600"></i> आज अनुपस्थित (Absent) छात्रों के अभिभावकों से कॉलिंग रिकॉर्ड</h4>
-                            <p class="text-xs text-green-700">हेडमास्टर यहाँ अपडेट कर सकते हैं कि किस अभिभावक को कॉल किया गया और क्या बात हुई।</p>
-                        </div>
-                        <span id="absent-count-badge" class="bg-green-600 text-white font-bold px-3 py-1 rounded-xl text-xs">Total Absent: 0</span>
-                    </div>
-                    <div id="admin-absent-call-list" class="space-y-3 pb-4">No absentees recorded for today.</div>
-                </div>
-
-                <!-- TAB 1.8: SCHOOL CIRCULARS & ANNOUNCEMENTS -->
-                <div id="admin-tab-circulars" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-3">
-                        <h4 class="font-bold text-amber-900 text-sm"><i class="fa-solid fa-bullhorn text-amber-600"></i> नई स्कूल घोषणा / सर्कुलर जारी करें</h4>
-                        <input type="text" id="circular-title" placeholder="सर्कुलर शीर्षक (उदा. कल अभिभावक मीटिंग / विशेष अवकाश)" class="w-full border p-2.5 rounded-xl font-bold text-xs bg-white outline-none">
-                        <textarea id="circular-msg" rows="3" placeholder="घोषणा का विवरण यहाँ लिखें जो सभी शिक्षकों और डैशबोर्ड पर दिखेगा..." class="w-full border p-2.5 rounded-xl text-xs bg-white outline-none"></textarea>
-                        <button onclick="publishSchoolCircular()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow transition">
-                            <i class="fa-solid fa-paper-plane"></i> सर्कुलर ब्रॉडकास्ट करें (Publish Circular)
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <button onclick="switchAdminTab('teacher-approvals')" class="text-left bg-white border border-emerald-200 rounded-2xl p-4 hover:shadow-md transition">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2"><i class="fa-solid fa-user-check"></i></div>
+                            <div class="font-black text-sm">Teacher Approvals</div>
+                            <div class="text-xs text-slate-500 mt-1">नए शिक्षक Approve / Reject करें</div>
+                        </button>
+                        <button onclick="switchAdminTab('student-approvals')" class="text-left bg-white border border-blue-200 rounded-2xl p-4 hover:shadow-md transition">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mb-2"><i class="fa-solid fa-user-graduate"></i></div>
+                            <div class="font-black text-sm">Student Requests</div>
+                            <div class="text-xs text-slate-500 mt-1">Add / Delete student approvals</div>
+                        </button>
+                        <button onclick="switchAdminTab('leaves')" class="text-left bg-white border border-violet-200 rounded-2xl p-4 hover:shadow-md transition">
+                            <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center mb-2"><i class="fa-solid fa-envelope"></i></div>
+                            <div class="font-black text-sm">Leaves & Time</div>
+                            <div class="text-xs text-slate-500 mt-1">Student / Teacher leave + time extension</div>
                         </button>
                     </div>
-                    <div class="space-y-2 pt-2">
-                        <h5 class="font-bold text-gray-700 text-xs uppercase tracking-wider">जारी किए गए सर्कुलर (Active Circulars):</h5>
+                </section>
+
+                <!-- TEACHER APPROVALS -->
+                <section id="admin-tab-teacher-approvals" class="hidden space-y-4">
+                    <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow">
+                        <div>
+                            <h2 class="text-lg font-black"><i class="fa-solid fa-user-check"></i> Teacher Approvals</h2>
+                            <p class="text-xs text-emerald-100 mt-1">Gmail से registration करने वाले शिक्षकों को Approve करें। Approve के बाद ही उनका Dashboard खुलेगा।</p>
+                        </div>
+                        <button onclick="renderTeacherApprovals()" class="bg-white text-emerald-800 font-black text-xs px-4 py-2.5 rounded-xl shadow">
+                            <i class="fa-solid fa-rotate"></i> Refresh List
+                        </button>
+                    </div>
+                    <div id="admin-teacher-approval-list" class="space-y-3">Loading...</div>
+                </section>
+
+                <!-- STUDENT APPROVALS -->
+                <section id="admin-tab-student-approvals" class="hidden space-y-4">
+                    <h2 class="text-lg font-black text-slate-900">Student Add / Delete Requests</h2>
+                    <div class="bg-white border rounded-2xl p-3 flex flex-wrap gap-2 items-center">
+                        <select id="admin-class-filter-select" onchange="renderStudentApprovalRequests()" class="border rounded-xl px-3 py-2 text-xs font-bold bg-white"></select>
+                        <div class="flex items-center border rounded-xl px-2 py-1.5 bg-slate-50">
+                            <span class="text-xs font-black text-indigo-600 mr-1">APP-</span>
+                            <input id="search-student-app-suffix" onkeyup="renderStudentApprovalRequests()" placeholder="Search no." class="outline-none text-xs font-bold bg-transparent w-28 uppercase">
+                        </div>
+                        <button onclick="downloadApprovedStudentsReportPDF()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">
+                            <i class="fa-solid fa-file-pdf"></i> PDF Report
+                        </button>
+                    </div>
+                    <div id="admin-student-approval-list" class="space-y-3">No pending student requests.</div>
+                </section>
+
+                <!-- COMPLAINTS -->
+                <section id="admin-tab-complaints" class="hidden space-y-4">
+                    <div class="bg-red-50 border border-red-200 rounded-2xl p-4">
+                        <h2 class="font-black text-red-900 text-sm"><i class="fa-solid fa-triangle-exclamation"></i> Student Complaints</h2>
+                        <p class="text-xs text-red-700 mt-1">शिक्षकों द्वारा दर्ज शिकायतें। Complete दबाने पर lock हो जाएगी।</p>
+                    </div>
+                    <div id="admin-complaints-list" class="space-y-3">No complaints recorded.</div>
+                </section>
+
+                <!-- ABSENT CALLS -->
+                <section id="admin-tab-absent-calls" class="hidden space-y-4">
+                    <div class="bg-green-50 border border-green-200 rounded-2xl p-4 flex flex-wrap justify-between gap-2 items-center">
+                        <div>
+                            <h2 class="font-black text-green-900 text-sm"><i class="fa-solid fa-phone-volume"></i> Absent Parent Call Tracker</h2>
+                            <p class="text-xs text-green-700">आज absent छात्रों के अभिभावक कॉल रिकॉर्ड</p>
+                        </div>
+                        <span id="absent-count-badge" class="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-xl">Total Absent: 0</span>
+                    </div>
+                    <div id="admin-absent-call-list" class="space-y-3">No absentees recorded for today.</div>
+                </section>
+
+                <!-- CIRCULARS -->
+                <section id="admin-tab-circulars" class="hidden space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                        <h2 class="font-black text-amber-900 text-sm"><i class="fa-solid fa-bullhorn"></i> Publish School Circular</h2>
+                        <input id="circular-title" placeholder="Circular title" class="w-full border rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
+                        <textarea id="circular-msg" rows="3" placeholder="Announcement details..." class="w-full border rounded-xl px-3 py-2.5 text-xs bg-white"></textarea>
+                        <button onclick="publishSchoolCircular()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+                            <i class="fa-solid fa-paper-plane"></i> Broadcast Circular
+                        </button>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-black uppercase text-slate-500 mb-2">Active Circulars</h3>
                         <div id="admin-circulars-list" class="space-y-2">No active circulars.</div>
                     </div>
-                </div>
+                </section>
 
-                <!-- TAB 2: STUDENT LEAVE REQUESTS -->
-                <div id="admin-tab-leaves" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div id="admin-leave-list" class="space-y-3.5 pb-4">No pending student leave requests.</div>
-                </div>
+                <!-- STUDENT LEAVES -->
+                <section id="admin-tab-leaves" class="hidden space-y-4">
+                    <h2 class="text-lg font-black">Student Leave Requests</h2>
+                    <div id="admin-leave-list" class="space-y-3">No pending student leave requests.</div>
+                </section>
 
-                <!-- TAB 3: TEACHER LEAVE REQUESTS -->
-                <div id="admin-tab-teacher-leaves" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div id="admin-teacher-leave-list" class="space-y-3.5 pb-4">No pending teacher leave requests.</div>
-                </div>
+                <!-- TEACHER LEAVES -->
+                <section id="admin-tab-teacher-leaves" class="hidden space-y-4">
+                    <h2 class="text-lg font-black">Teacher Leave Requests</h2>
+                    <div id="admin-teacher-leave-list" class="space-y-3">No pending teacher leave requests.</div>
+                </section>
 
-                <!-- TEACHER SELF-REGISTRATION APPROVALS -->
-                <div id="admin-tab-teacher-approvals" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
-                        <h4 class="font-extrabold text-emerald-900 text-sm"><i class="fa-solid fa-user-check text-emerald-600"></i> शिक्षक रजिस्ट्रेशन अप्रूवल</h4>
-                        <p class="text-xs text-emerald-800 mt-1">यहाँ Gmail से रजिस्ट्रेशन करने वाले शिक्षकों की जानकारी देखकर Approve या Reject करें। Approve होने के बाद ही शिक्षक अपना डैशबोर्ड खोल पाएँगे।</p>
-                        <button onclick="renderTeacherApprovals()" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-xl font-bold text-xs"><i class="fa-solid fa-rotate"></i> Refresh Requests</button>
-                    </div>
-                    <div id="admin-teacher-approval-list" class="space-y-3.5 pb-4">Loading teacher requests...</div>
-                </div>
+                <!-- TIME REQUESTS -->
+                <section id="admin-tab-requests" class="hidden space-y-4">
+                    <h2 class="text-lg font-black">Time Extension / Extra Chance</h2>
+                    <div id="admin-req-list" class="space-y-3">No pending requests.</div>
+                </section>
 
-                <!-- TAB 4: TIME EXTENSION / CHANCE REQUESTS -->
-                <div id="admin-tab-requests" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
-                    <div id="admin-req-list" class="space-y-3.5 pb-4">No pending requests.</div>
-                </div>
-
-                <!-- TAB 5: SETTINGS & CONTROL PANEL -->
-                <div id="admin-tab-admin-settings" class="hidden flex-1 overflow-y-auto space-y-4 pr-2 text-xs sm:text-sm p-4 bg-gray-50 rounded-2xl border">
-                    <div class="bg-white p-4 rounded-2xl border space-y-3 shadow-sm">
-                        <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i class="fa-solid fa-key text-indigo-600"></i> हेडमास्टर सुरक्षा पिन बदलें (Change Admin PIN)</h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block font-semibold text-gray-600 mb-1">नया 4-अंकों का पिन (New PIN):</label>
-                                <input type="password" id="new-admin-pin" placeholder="Enter new 4-digit PIN" maxlength="6" class="w-full border p-2.5 rounded-xl font-bold outline-none">
-                            </div>
-                            <div class="flex items-end">
-                                <button onclick="saveNewAdminPin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold shadow transition">पिन सेव करें (Save PIN)</button>
-                            </div>
+                <!-- SETTINGS -->
+                <section id="admin-tab-admin-settings" class="hidden space-y-4">
+                    <h2 class="text-lg font-black">Settings & Control</h2>
+                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <h3 class="font-bold text-sm"><i class="fa-solid fa-key text-indigo-600"></i> Change Admin PIN</h3>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <input type="password" id="new-admin-pin" maxlength="6" placeholder="New 4-digit PIN" class="border rounded-xl px-3 py-2.5 text-sm font-bold">
+                            <button onclick="saveNewAdminPin()" class="bg-indigo-600 text-white rounded-xl font-bold text-sm py-2.5">Save PIN</button>
                         </div>
                     </div>
-
-                    <div class="bg-white p-4 rounded-2xl border space-y-3 shadow-sm">
-                        <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i class="fa-solid fa-pen-nib text-indigo-600"></i> हेडमास्टर डिजिटल सिग्नेचर नेम सेटअप (Digital Signature Name)</h4>
-                        <p class="text-[11px] text-gray-500">यह नाम और हस्ताक्षर अप्रूव्ड लीव लेटर पीडीएफ में स्वतः दिखाई देगा:</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <input type="text" id="admin-sign-name" placeholder="उदा. Md Ehtesab (Headmaster)" class="w-full border p-2.5 rounded-xl font-bold outline-none uppercase">
-                            </div>
-                            <div class="flex items-end">
-                                <button onclick="saveAdminSignatureName()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold shadow transition">सिग्नेचर नेम सेव करें</button>
-                            </div>
+                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <h3 class="font-bold text-sm"><i class="fa-solid fa-pen-nib text-indigo-600"></i> Digital Signature Name</h3>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <input type="text" id="admin-sign-name" placeholder="MD EHTESAB (HEADMASTER)" class="border rounded-xl px-3 py-2.5 text-sm font-bold uppercase">
+                            <button onclick="saveAdminSignatureName()" class="bg-indigo-600 text-white rounded-xl font-bold text-sm py-2.5">Save Signature</button>
                         </div>
                     </div>
-
-                    <div class="bg-white p-4 rounded-2xl border space-y-3 shadow-sm">
-                        <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-600"></i> ऑटो-रिमूवल टाइम कंट्रोल (24-Hour / Retention Timer)</h4>
-                        <p class="text-[11px] text-gray-500">अप्रूव्ड या पुरानी रिक्वेस्ट्स कितने समय बाद सूची से स्वतः हटनी चाहिए, उसका समय चुनें:</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <select id="cleanup-hours-select" class="w-full border p-2.5 rounded-xl font-bold bg-white outline-none">
-                                    <option value="12">12 घंटे बाद (12 Hours)</option>
-                                    <option value="24" selected>24 घंटे बाद (1 Day / Standard)</option>
-                                    <option value="48">48 घंटे बाद (2 Days)</option>
-                                    <option value="72">72 घंटे बाद (3 Days)</option>
-                                </select>
-                            </div>
-                            <div class="flex items-end">
-                                <button onclick="saveCleanupSettings()" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-bold shadow transition">सेटिंग्स अपडेट करें (Update Timer)</button>
-                            </div>
+                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <h3 class="font-bold text-sm"><i class="fa-solid fa-clock-rotate-left text-amber-600"></i> Auto-remove Timer</h3>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <select id="cleanup-hours-select" class="border rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+                                <option value="12">12 Hours</option>
+                                <option value="24" selected>24 Hours</option>
+                                <option value="48">48 Hours</option>
+                                <option value="72">72 Hours</option>
+                            </select>
+                            <button onclick="saveCleanupSettings()" class="bg-amber-600 text-white rounded-xl font-bold text-sm py-2.5">Update Timer</button>
                         </div>
                     </div>
-
-                    <div class="bg-white p-4 rounded-2xl border space-y-3 shadow-sm">
-                        <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i class="fa-solid fa-broom text-green-600"></i> मैनुअल डेटा क्लीनअप (Manual Cleanup)</h4>
-                        <p class="text-[11px] text-gray-500">यदि आप तुरंत पुरानी या अप्रूव्ड रिक्वेस्ट्स को सूची से हटाना चाहते हैं:</p>
-                        <button onclick="forceCleanExpiredNow()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-xl font-bold shadow transition">
-                            <i class="fa-solid fa-bolt"></i> अभी सूची साफ़ करें (Force Clean Now)
+                    <div class="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <h3 class="font-bold text-sm"><i class="fa-solid fa-broom text-green-600"></i> Manual Cleanup</h3>
+                        <button onclick="forceCleanExpiredNow()" class="bg-green-600 text-white rounded-xl font-bold text-sm px-4 py-2.5">
+                            <i class="fa-solid fa-bolt"></i> Force Clean Now
                         </button>
                     </div>
-                </div>
-
-                <!-- FOOTER -->
-                <div class="border-t pt-2 flex justify-between items-center text-xs text-gray-500 shrink-0">
-                    <span>Headmaster Full Dashboard Panel</span>
-                    <button onclick="closeAdminModal()" class="text-indigo-600 font-bold hover:underline">Close Dashboard</button>
-                </div>
-            </div>
+                </section>
+            </main>
         </div>
     </div>
-
-
-
-    </div>
-
-    <script>
-
-        let __loaderCount = 0;
-        let __loaderSafetyTimer = null;
-        function showScreenLoader() {
-            __loaderCount++;
-            document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.remove('loader-hidden'));
-            clearTimeout(__loaderSafetyTimer);
-            __loaderSafetyTimer = setTimeout(() => {
-                __loaderCount = 0;
-                forceHideScreenLoader();
-            }, 8000);
-        }
-        function hideScreenLoader() {
-            __loaderCount = Math.max(0, __loaderCount - 1);
-            if (__loaderCount === 0) {
-                forceHideScreenLoader();
-            }
-        }
-        function forceHideScreenLoader() {
-            __loaderCount = 0;
-            clearTimeout(__loaderSafetyTimer);
-            document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.add('loader-hidden'));
-        }
-        window.addEventListener('DOMContentLoaded', () => {
-            forceHideScreenLoader();
-            window.addEventListener('load', () => {
-                forceHideScreenLoader();
-            });
-        });
-
-        const firebaseConfig = {
-  apiKey: "AIzaSyA3P6azgi_gDJ5LndXPi7gBmfCJYo79-Uo",
-  authDomain: "gyanpath-435dd.firebaseapp.com",
-  projectId: "gyanpath-435dd",
-  storageBucket: "gyanpath-435dd.firebasestorage.app",
-  messagingSenderId: "311327106245",
-  appId: "1:311327106245:web:aceca75545a966550b3cac",
-  measurementId: "G-RQCNZXWMEX"
-};
-        const AUTHORIZED_HEAD_EMAIL = "bmd25403@gmail.com";
-        const SCHOOL_DOC = 'schools/smart-public-school-andharkotha/shared/appData';
-        const LOCAL_PREFIXES = ['smart_school_', 'sps_'];
-
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
-
-        let students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
-        let attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
-        let editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
-        let extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
-        let pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
-        let studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
-        let teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
-        let studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
-        let studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
-        let schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
-        let absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
-        let classes = ['NURSERY A', 'NURSERY B', 'NURSERY C', 'LKG', 'UKG', 'CLASS 1', 'CLASS 2', 'CLASS 3', 'CLASS 4'];
-
-        async function signInHeadPanel() {
-            showScreenLoader();
-            const msgEl = document.getElementById('head-auth-msg');
-            if (msgEl) msgEl.classList.add('hidden');
-            const provider = new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
-            try {
-                const res = await auth.signInWithPopup(provider);
-                const email = (res.user?.email || '').toLowerCase();
-                if (email !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-                    await auth.signOut();
-                    if (msgEl) {
-                        msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
-                        msgEl.classList.remove('hidden');
-                    }
-                    forceHideScreenLoader();
-                }
-                // Authorized user: onAuthStateChanged will open panel and hide loader.
-            } catch (e) {
-                if (msgEl) {
-                    msgEl.innerText = "Sign-In Error: " + (e.message || 'Google login failed');
-                    msgEl.classList.remove('hidden');
-                }
-                forceHideScreenLoader();
-            }
-        }
-
-        function closeAdminModal() {
-            forceHideScreenLoader();
-            auth.signOut().finally(() => forceHideScreenLoader());
-        }
-
-        auth.onAuthStateChanged(async (user) => {
-            showScreenLoader();
-            try {
-                const msgEl = document.getElementById('head-auth-msg');
-                if (user && (user.email || '').toLowerCase() === AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-                    document.getElementById('head-signin-screen').classList.add('hidden');
-                    document.getElementById('head-panel-wrapper').classList.remove('hidden');
-                    try {
-                        const snap = await db.doc(SCHOOL_DOC).get();
-                        if (snap.exists && snap.data()?.data) {
-                            Object.entries(snap.data().data).forEach(([k, v]) => {
-                                if (LOCAL_PREFIXES.some(p => k.startsWith(p)) && typeof v === 'string') {
-                                    localStorage.setItem(k, v);
-                                }
-                            });
-                            students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
-                            attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
-                            pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
-                            studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
-                            teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
-                            studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
-                            studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
-                            schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
-                            absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
-                            editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
-                            extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
-                        }
-                    } catch (e) {
-                        console.warn('Cloud data load skipped:', e);
-                    }
-                    try {
-                        populateAdminClassFilterDropdown();
-                        updatePendingBadges();
-                        renderStudentApprovalRequests();
-                        renderStudentComplaints();
-                        renderAbsentCallTracker();
-                        renderSchoolCircularsList();
-                        renderStudentLeaveRequests();
-                        renderTeacherLeaveRequests();
-                        await renderTeacherApprovals();
-                        renderAdminRequests();
-                        // Restore settings fields
-                        const pinHours = localStorage.getItem('sps_cleanup_hours') || '24';
-                        const hoursEl = document.getElementById('cleanup-hours-select');
-                        if (hoursEl) hoursEl.value = pinHours;
-                        const signEl = document.getElementById('admin-sign-name');
-                        if (signEl) signEl.value = localStorage.getItem('sps_admin_signature_name') || 'MD EHTESAB (HEADMASTER)';
-                    } catch (uiErr) {
-                        console.warn('Head panel UI init warning:', uiErr);
-                    }
-                } else {
-                    if (user) {
-                        await auth.signOut();
-                        if (msgEl) {
-                            msgEl.innerText = "Access Denied: Only " + AUTHORIZED_HEAD_EMAIL + " is authorized.";
-                            msgEl.classList.remove('hidden');
-                        }
-                    }
-                    document.getElementById('head-panel-wrapper').classList.add('hidden');
-                    document.getElementById('head-signin-screen').classList.remove('hidden');
-                }
-            } catch (routeErr) {
-                console.error('Head panel auth route error:', routeErr);
-                document.getElementById('head-panel-wrapper').classList.add('hidden');
-                document.getElementById('head-signin-screen').classList.remove('hidden');
-            } finally {
-                forceHideScreenLoader();
-            }
-        });
-
-        function getTodayDateString() {
-            const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-        function showUniquePopup(type, title, desc) {
-            document.getElementById('popup-title').innerText = title;
-            document.getElementById('popup-desc').innerText = desc;
-            document.getElementById('dynamic-popup').classList.remove('hidden');
-        }
-        function closeDynamicPopup() { document.getElementById('dynamic-popup').classList.add('hidden'); }
-        function populateAdminClassFilterDropdown() {
-            const select = document.getElementById('admin-class-filter-select');
-            if(select) select.innerHTML = `<option value="ALL">All Classes (सभी कक्षाएं)</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-        }
-        function updatePendingBadges() {
-            const pendingHM = studentApprovalRequests.filter(a => a.status === 'PENDING_HM' || !a.status).length;
-            const pendingComplaints = studentComplaints.filter(c => c.status === 'PENDING').length;
-            const pendingExtReqs = pendingRequests.filter(r => r.status === 'PENDING' || !r.status).length;
-            const pendingStudentLeaves = studentLeaveRequests.filter(l => l.status === 'PENDING').length;
-            document.getElementById('hm-card-total').innerText = studentApprovalRequests.length;
-            document.getElementById('hm-card-pending-hm').innerText = pendingHM;
-            document.getElementById('hm-card-pending-ct').innerText = studentApprovalRequests.filter(a => a.status === 'PENDING_CT').length;
-            document.getElementById('hm-card-approved').innerText = studentApprovalRequests.filter(a => a.status === 'APPROVED').length;
-            document.getElementById('hm-card-rejected').innerText = studentApprovalRequests.filter(a => a.status === 'REJECTED').length;
-            document.getElementById('complaints-tab-count').innerText = pendingComplaints;
-            document.getElementById('req-tab-count').innerText = pendingExtReqs;
-            document.getElementById('leave-tab-count').innerText = pendingStudentLeaves;
-            renderTeacherApprovalCount();
-        }
-        function switchAdminTab(tab) {
-            ['requests','leaves','teacher-leaves','teacher-approvals','student-approvals','complaints','absent-calls','circulars','admin-settings'].forEach(t => document.getElementById('admin-tab-' + t).classList.add('hidden'));
-            const map = {
-                'student-approvals': 'admin-tab-student-approvals',
-                'complaints': 'admin-tab-complaints',
-                'absent-calls': 'admin-tab-absent-calls',
-                'circulars': 'admin-tab-circulars',
-                'leaves': 'admin-tab-leaves',
-                'teacher-leaves': 'admin-tab-teacher-leaves',
-                'teacher-approvals': 'admin-tab-teacher-approvals',
-                'requests': 'admin-tab-requests',
-                'admin-settings': 'admin-tab-admin-settings'
-            };
-            document.getElementById(map[tab]).classList.remove('hidden');
-            if (tab === 'teacher-approvals') renderTeacherApprovals();
-        }
-        function escapeTeacherHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, ch => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[ch]));
-        }
-
-        async function renderTeacherApprovalCount() {
-            const countEl = document.getElementById('teacher-approval-count');
-            if (!countEl || !auth.currentUser) return;
-            try {
-                const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
-                countEl.innerText = snap.size;
-            } catch (err) { console.error('Teacher approval count:', err); }
-        }
-
-        async function renderTeacherApprovals() {
-            const container = document.getElementById('admin-teacher-approval-list');
-            if (!container) return;
-            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
-                container.innerHTML = '<div class="p-4 rounded-xl bg-red-50 text-red-700 font-bold">केवल अधिकृत Headmaster इस सूची को देख सकता है।</div>';
-                return;
-            }
-            container.innerHTML = '<div class="p-4 text-center text-gray-500">शिक्षक आवेदन लोड हो रहे हैं...</div>';
-            try {
-                const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
-                document.getElementById('teacher-approval-count').innerText = snap.size;
-                if (snap.empty) {
-                    container.innerHTML = '<div class="p-6 text-center rounded-2xl border border-dashed text-gray-500"><i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-2"></i><br>अभी कोई Pending Teacher Request नहीं है।</div>';
-                    return;
-                }
-                container.innerHTML = snap.docs.map(doc => {
-                    const t = doc.data() || {};
-                    const uid = doc.id;
-                    const name = escapeTeacherHtml(t.name || t.teacherName || 'नाम उपलब्ध नहीं');
-                    const email = escapeTeacherHtml(t.email || '');
-                    const phone = escapeTeacherHtml(t.phone || t.mobile || '');
-                    const subject = escapeTeacherHtml(t.subject || '');
-                    const cls = escapeTeacherHtml(t.className || t.assignedClass || t.class || '');
-                    const joiningDate = escapeTeacherHtml(t.joiningDate || '');
-                    const teacherId = escapeTeacherHtml(t.teacherId || '');
-                    const photo = t.photoURL ? `<img src="${escapeTeacherHtml(t.photoURL)}" alt="" class="w-12 h-12 rounded-full object-cover border">` : '<div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg"><i class="fa-solid fa-user"></i></div>';
-                    return `<div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
-                        <div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="font-extrabold text-gray-900 text-sm">${name}</div><div class="text-gray-500 break-all">${email}</div>${teacherId ? `<div class="text-indigo-700 font-bold mt-1">Teacher ID: ${teacherId}</div>` : ''}</div><span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg font-bold text-[10px]">PENDING</span></div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-700">
-                            <div><b>मोबाइल:</b> ${phone || '—'}</div><div><b>Joining Date:</b> ${joiningDate || '—'}</div>
-                            <div><b>Subject:</b> ${subject || '—'}</div><div><b>Class:</b> ${cls || '—'}</div>
-                        </div>
-                        <div class="flex flex-wrap gap-2 pt-1">
-                            <button onclick="approveTeacherRegistration(${JSON.stringify(uid)})" class="flex-1 min-w-[120px] bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-extrabold"><i class="fa-solid fa-check"></i> Approve Teacher</button>
-                            <button onclick="rejectTeacherRegistration(${JSON.stringify(uid)})" class="flex-1 min-w-[100px] bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl font-extrabold"><i class="fa-solid fa-xmark"></i> Reject</button>
-                        </div>
-                    </div>`;
-                }).join('');
-            } catch (err) {
-                console.error('Load teacher approvals:', err);
-                container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700"><b>Teacher requests लोड नहीं हुए।</b><br>${escapeTeacherHtml(err.message || 'Firestore permission error')}<br><span class="text-xs">Firestore Rules में teacher_profiles collection पढ़ने और अपडेट करने की अनुमति जाँचें।</span></div>`;
-            }
-        }
-
-        async function approveTeacherRegistration(uid) {
-            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster शिक्षक को approve कर सकता है।');
-            if (!confirm('क्या आप इस शिक्षक का रजिस्ट्रेशन Approve करना चाहते हैं?')) return;
-            showScreenLoader();
-            try {
-                const ref = db.collection('teacher_profiles').doc(uid);
-                const snap = await ref.get();
-                const t = snap.exists ? (snap.data() || {}) : {};
-                await ref.update({
-                    status: 'APPROVED',
-                    approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    approvedBy: auth.currentUser.email,
-                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    reviewedBy: auth.currentUser.uid
-                });
-                // Keep local teacher list in sync so main portal can use it after cloud pull.
-                let teachersList = JSON.parse(localStorage.getItem('smart_school_teachers') || '[]');
-                if (!teachersList.some(x => x.uid === uid)) {
-                    teachersList.push({
-                        uid,
-                        teacherId: t.teacherId || '',
-                        name: String(t.name || t.teacherName || 'TEACHER').toUpperCase(),
-                        subject: String(t.subject || '').toUpperCase(),
-                        phone: t.phone || t.mobile || '',
-                        email: t.email || '',
-                        photoURL: t.photoURL || '',
-                        joiningDate: t.joiningDate || '',
-                        assignedClass: t.assignedClass || t.className || t.class || '',
-                        status: 'APPROVED'
-                    });
-                    localStorage.setItem('smart_school_teachers', JSON.stringify(teachersList));
-                }
-                if (typeof syncHeadCloud === 'function') await syncHeadCloud();
-                showUniquePopup('success', 'Teacher Approved', 'शिक्षक Approve हो गया। अब वो Google login करके Dashboard खोल सकते हैं।');
-                await renderTeacherApprovals();
-                updatePendingBadges();
-            } catch (err) {
-                console.error(err);
-                alert('Approve नहीं हुआ: ' + (err.message || 'Firestore error'));
-            } finally {
-                forceHideScreenLoader();
-            }
-        }
-
-        async function rejectTeacherRegistration(uid) {
-            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster आवेदन reject कर सकता है।');
-            if (!confirm('क्या आप इस शिक्षक का आवेदन Reject करना चाहते हैं?')) return;
-            showScreenLoader();
-            try {
-                await db.collection('teacher_profiles').doc(uid).update({
-                    status: 'REJECTED',
-                    rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    rejectedBy: auth.currentUser.email,
-                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    reviewedBy: auth.currentUser.uid
-                });
-                showUniquePopup('success', 'Request Rejected', 'शिक्षक का आवेदन Reject कर दिया गया है।');
-                await renderTeacherApprovals();
-                updatePendingBadges();
-            } catch (err) {
-                console.error(err);
-                alert('Reject नहीं हुआ: ' + (err.message || 'Firestore error'));
-            } finally {
-                forceHideScreenLoader();
-            }
-        }
-
-        function renderStudentApprovalRequests() {
-            const container = document.getElementById('admin-student-approval-list');
-            const cf = document.getElementById('admin-class-filter-select').value;
-            const q = document.getElementById('search-student-app-suffix').value.toLowerCase().trim();
-            const list = studentApprovalRequests.filter(r => (cf==='ALL'||r.student?.className===cf) && (!q||(r.appNumber||'').toLowerCase().includes(q)));
-            container.innerHTML = list.length ? list.map((req) => {
-                const idx = studentApprovalRequests.indexOf(req);
-                return `<div class="bg-gray-50 border p-4 rounded-2xl space-y-2">
-                    <div class="flex justify-between font-bold"><span>App No: ${req.appNumber} (${req.type})</span><span>${req.status}</span></div>
-                    <div class="text-xs">Name: <b>${req.student?.name||''}</b> | Class: ${req.student?.className||''} | Roll: ${req.student?.roll||''}</div>
-                    <div class="flex gap-2 pt-2">
-                        <button onclick="approveStudentAction(${idx})" class="bg-green-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">Approve</button>
-                        <button onclick="rejectStudentAction(${idx})" class="bg-red-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">Reject</button>
-                    </div>
-                </div>`;
-            }).join('') : `<div class="text-center py-10 text-gray-400">No requests</div>`;
-        }
-        function approveStudentAction(i) {
-            const req = studentApprovalRequests[i];
-            req.status = 'APPROVED';
-            const s = students.find(x => x.appNumber === req.appNumber || (x.name === req.student.name && x.roll === req.student.roll));
-            if (s) s.status = 'APPROVED';
-            localStorage.setItem('smart_school_students', JSON.stringify(students));
-            localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
-            syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
-        }
-        function rejectStudentAction(i) {
-            studentApprovalRequests[i].status = 'REJECTED';
-            localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
-            syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
-        }
-        function renderStudentComplaints() {
-            const el = document.getElementById('admin-complaints-list');
-            el.innerHTML = studentComplaints.length ? studentComplaints.map((c,i)=>`<div class="p-3 border rounded-2xl text-xs"><b>${c.name}</b> (${c.className}) - ${c.reason} <button onclick="studentComplaints[${i}].status='COMPLETED';localStorage.setItem('sps_student_complaints',JSON.stringify(studentComplaints));syncHeadCloud();renderStudentComplaints();" class="ml-2 bg-green-600 text-white px-2 py-1 rounded">Complete</button></div>`).join('') : 'No complaints';
-        }
-        function renderAbsentCallTracker() {
-            const today = getTodayDateString();
-            const td = attendanceRecords[today] || {};
-            const abs = students.filter(s => s.status==='APPROVED' && td[`${s.className}_${s.roll}`]?.status==='Absent');
-            document.getElementById('absent-count-badge').innerText = 'Total Absent: ' + abs.length;
-            document.getElementById('admin-absent-call-list').innerHTML = abs.length ? abs.map(s=>`<div class="p-3 border rounded-2xl text-xs font-bold">[${s.className}] Roll ${s.roll} - ${s.name} (${s.parentPhone||'-'})</div>`).join('') : 'No absentees today';
-        }
-        function publishSchoolCircular() {
-            const title = document.getElementById('circular-title').value.trim();
-            const msg = document.getElementById('circular-msg').value.trim();
-            if(!title || !msg) return;
-            schoolCirculars.push({ title, msg, date: getTodayDateString() });
-            localStorage.setItem('sps_school_circulars', JSON.stringify(schoolCirculars));
-            syncHeadCloud(); renderSchoolCircularsList();
-        }
-        function renderSchoolCircularsList() {
-            document.getElementById('admin-circulars-list').innerHTML = schoolCirculars.map(c=>`<div class="p-2 border rounded-xl text-xs"><b>${c.title}</b>: ${c.msg}</div>`).join('') || 'No circulars';
-        }
-        function renderAdminRequests() {
-            const pending = pendingRequests
-                .map((r, realIndex) => ({ r, realIndex }))
-                .filter(x => x.r.status === 'PENDING' || !x.r.status);
-            document.getElementById('admin-req-list').innerHTML = pending.length
-                ? pending.map(({ r, realIndex }) => `<div class="p-3 border rounded-2xl text-xs">Time Extension until <b>${r.targetTime || '-'}</b>: ${r.reason || ''} <button onclick="approveTimeExtensionRequest(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button></div>`).join('')
-                : 'No pending requests';
-        }
-
-        function approveTimeExtensionRequest(realIndex) {
-            if (!pendingRequests[realIndex]) return;
-            pendingRequests[realIndex].status = 'APPROVED';
-            const targetDate = pendingRequests[realIndex].date || getTodayDateString();
-            if (pendingRequests[realIndex].targetTime) {
-                extendedTimeLimits[targetDate] = pendingRequests[realIndex].targetTime;
-                localStorage.setItem('sps_extended_time_limits', JSON.stringify(extendedTimeLimits));
-            }
-            localStorage.setItem('sps_pending_requests', JSON.stringify(pendingRequests));
-            syncHeadCloud();
-            updatePendingBadges();
-            renderAdminRequests();
-            showUniquePopup('success', 'Time Extended', 'अटेंडेंस समय सीमा approve कर दी गई।');
-        }
-
-        function openAdmissionAdminFromHeadmaster() {
-            showUniquePopup('success', 'Admissions', 'Admission applications मुख्य School Portal (index.html) से sync होकर यहाँ Student Requests / cloud data में दिखते हैं। Teacher Approvals टैब से नए शिक्षकों को Approve करें।');
-            switchAdminTab('student-approvals');
-        }
-
-        function downloadApprovedStudentsReportPDF() {
-            const selectedClassFilter = (document.getElementById('admin-class-filter-select')?.value || 'ALL').toUpperCase().trim();
-            const approvedList = studentApprovalRequests.filter(r => {
-                const isApproved = r.status === 'APPROVED';
-                const s = r.student || {};
-                const matchesClass = selectedClassFilter === 'ALL' || String(s.className || '').toUpperCase().trim() === selectedClassFilter;
-                return isApproved && matchesClass;
-            });
-            if (!approvedList.length) {
-                return showUniquePopup('success', 'No Data', 'चयनित class के लिए कोई approved student report नहीं मिली।');
-            }
-            const rows = approvedList.map((req, idx) => {
-                const s = req.student || {};
-                return `<tr><td>${idx + 1}</td><td>${req.appNumber || '-'}</td><td>${s.name || '-'}</td><td>${s.className || '-'}</td><td>${s.roll || '-'}</td><td>${s.parentName || '-'} (${s.parentPhone || '-'})</td></tr>`;
-            }).join('');
-            const w = window.open('', '_blank');
-            w.document.write(`<!DOCTYPE html><html><head><title>Approved Students</title>
-                <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#4338ca;color:#fff}</style>
-                </head><body><h2>Smart Public School - Approved Students</h2>
-                <p>Class: <b>${selectedClassFilter}</b> | ${new Date().toLocaleString()}</p>
-                <table><thead><tr><th>#</th><th>App No</th><th>Name</th><th>Class</th><th>Roll</th><th>Parent</th></tr></thead><tbody>${rows}</tbody></table>
-                <script>window.onload=function(){window.print()}<\/script></body></html>`);
-            w.document.close();
-        }
-
-        function saveNewAdminPin() {
-            const newPin = (document.getElementById('new-admin-pin')?.value || '').trim();
-            if (newPin.length < 3) return showUniquePopup('success', 'Invalid PIN', 'PIN कम से कम 3-4 अंकों का होना चाहिए।');
-            localStorage.setItem('sps_admin_pin', newPin);
-            document.getElementById('new-admin-pin').value = '';
-            syncHeadCloud();
-            showUniquePopup('success', 'PIN Saved', 'Headmaster PIN सफलतापूर्वक सेव हो गया।');
-        }
-
-        function saveAdminSignatureName() {
-            const signName = (document.getElementById('admin-sign-name')?.value || '').trim().toUpperCase();
-            if (!signName) return showUniquePopup('success', 'Name Required', 'Digital signature name दर्ज करें।');
-            localStorage.setItem('sps_admin_signature_name', signName);
-            syncHeadCloud();
-            showUniquePopup('success', 'Signature Saved', 'Digital signature name सेव हो गया।');
-        }
-
-        function saveCleanupSettings() {
-            const hours = document.getElementById('cleanup-hours-select')?.value || '24';
-            localStorage.setItem('sps_cleanup_hours', hours);
-            syncHeadCloud();
-            showUniquePopup('success', 'Settings Updated', `Auto-remove timer ${hours} hours पर सेट हो गया।`);
-        }
-
-        function forceCleanExpiredNow() {
-            const hours = parseInt(localStorage.getItem('sps_cleanup_hours') || '24', 10);
-            const limitMs = hours * 60 * 60 * 1000;
-            const now = Date.now();
-            studentApprovalRequests = studentApprovalRequests.filter(req => {
-                if (req.status === 'APPROVED' && req.approvedAt && (now - req.approvedAt > limitMs)) return false;
-                return true;
-            });
-            localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
-            syncHeadCloud();
-            updatePendingBadges();
-            renderStudentApprovalRequests();
-            showUniquePopup('success', 'Cleanup Done', 'पुरानी / expired requests साफ़ कर दी गईं।');
-        }
-
-        function renderStudentLeaveRequests() {
-            const pending = studentLeaveRequests
-                .map((l, realIndex) => ({ l, realIndex }))
-                .filter(x => x.l.status === 'PENDING');
-            document.getElementById('admin-leave-list').innerHTML = pending.length
-                ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs"><b>${l.name || ''}</b> (${l.fromDate || ''} - ${l.toDate || ''}): ${l.reason || ''} <button onclick="approveStudentLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button> <button onclick="rejectStudentLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1">Reject</button></div>`).join('')
-                : 'No pending leaves';
-        }
-        function approveStudentLeave(i) {
-            if (!studentLeaveRequests[i]) return;
-            studentLeaveRequests[i].status = 'APPROVED';
-            localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
-            syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
-            showUniquePopup('success', 'Leave Approved', 'Student leave approve हो गई।');
-        }
-        function rejectStudentLeave(i) {
-            if (!studentLeaveRequests[i]) return;
-            studentLeaveRequests[i].status = 'REJECTED';
-            localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
-            syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
-        }
-
-        function renderTeacherLeaveRequests() {
-            const pending = teacherLeaveRequests
-                .map((l, realIndex) => ({ l, realIndex }))
-                .filter(x => x.l.status === 'PENDING');
-            document.getElementById('admin-teacher-leave-list').innerHTML = pending.length
-                ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs"><b>${l.name || ''}</b> (${l.fromDate || ''} - ${l.toDate || ''}): ${l.reason || ''} <button onclick="approveTeacherLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2">Approve</button> <button onclick="rejectTeacherLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1">Reject</button></div>`).join('')
-                : 'No pending teacher leaves';
-        }
-        function approveTeacherLeave(i) {
-            if (!teacherLeaveRequests[i]) return;
-            teacherLeaveRequests[i].status = 'APPROVED';
-            localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
-            syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
-            showUniquePopup('success', 'Teacher Leave Approved', 'Teacher leave approve हो गई।');
-        }
-        function rejectTeacherLeave(i) {
-            if (!teacherLeaveRequests[i]) return;
-            teacherLeaveRequests[i].status = 'REJECTED';
-            localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
-            syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
-        }
-
-        async function syncHeadCloud() {
-            if (!auth.currentUser) return;
-            showScreenLoader();
-            try {
-                const data = {};
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (k && LOCAL_PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k);
-                }
-                await db.doc(SCHOOL_DOC).set({
-                    schoolName: 'Smart Public School Andharkotha',
-                    data,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    updatedBy: auth.currentUser.email
-                }, { merge: true });
-            } catch (err) {
-                console.warn('syncHeadCloud failed:', err);
-            } finally {
-                forceHideScreenLoader();
-            }
-        }
-    </script>
 
 <script>
 (() => {
   'use strict';
-  const DOC_REF = db.doc('schools/smart-public-school-andharkotha/shared/appData');
 
-  async function pullDirectFromFirestore() {
+  let __loaderCount = 0;
+  let __loaderSafetyTimer = null;
+  function showScreenLoader() {
+    __loaderCount++;
+    document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.remove('loader-hidden'));
+    clearTimeout(__loaderSafetyTimer);
+    __loaderSafetyTimer = setTimeout(() => { __loaderCount = 0; forceHideScreenLoader(); }, 10000);
+  }
+  function hideScreenLoader() {
+    __loaderCount = Math.max(0, __loaderCount - 1);
+    if (__loaderCount === 0) forceHideScreenLoader();
+  }
+  function forceHideScreenLoader() {
+    __loaderCount = 0;
+    clearTimeout(__loaderSafetyTimer);
+    document.querySelectorAll('#global-loader-overlay').forEach(el => el.classList.add('loader-hidden'));
+  }
+  window.addEventListener('DOMContentLoaded', () => forceHideScreenLoader());
+  window.addEventListener('load', () => forceHideScreenLoader());
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA3P6azgi_gDJ5LndXPi7gBmfCJYo79-Uo",
+    authDomain: "gyanpath-435dd.firebaseapp.com",
+    projectId: "gyanpath-435dd",
+    storageBucket: "gyanpath-435dd.firebasestorage.app",
+    messagingSenderId: "311327106245",
+    appId: "1:311327106245:web:aceca75545a966550b3cac",
+    measurementId: "G-RQCNZXWMEX"
+  };
+  const AUTHORIZED_HEAD_EMAIL = "bmd25403@gmail.com";
+  const SCHOOL_DOC = 'schools/smart-public-school-andharkotha/shared/appData';
+  const LOCAL_PREFIXES = ['smart_school_', 'sps_'];
+
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
+  let attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
+  let editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
+  let extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
+  let pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
+  let studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
+  let teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
+  let studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
+  let studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
+  let schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
+  let absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
+  let classes = ['NURSERY A', 'NURSERY B', 'NURSERY C', 'LKG', 'UKG', 'CLASS 1', 'CLASS 2', 'CLASS 3', 'CLASS 4'];
+
+  setInterval(() => {
+    const el = document.getElementById('head-live-clock');
+    if (el) el.textContent = new Date().toLocaleTimeString();
+  }, 1000);
+
+  function getTodayDateString() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function showUniquePopup(type, title, desc) {
+    document.getElementById('popup-title').innerText = title;
+    document.getElementById('popup-desc').innerText = desc;
+    document.getElementById('dynamic-popup').classList.remove('hidden');
+  }
+  function closeDynamicPopup() {
+    document.getElementById('dynamic-popup').classList.add('hidden');
+  }
+  window.closeDynamicPopup = closeDynamicPopup;
+
+  function escapeTeacherHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch]));
+  }
+  function safeUidAttr(uid) {
+    return String(uid || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function toggleSidebar() {
+    const sb = document.getElementById('sidebar');
+    const bd = document.getElementById('sidebar-backdrop');
+    const closed = sb.classList.contains('mobile-closed');
+    if (closed) {
+      sb.classList.remove('mobile-closed');
+      bd.classList.remove('hidden');
+    } else {
+      sb.classList.add('mobile-closed');
+      bd.classList.add('hidden');
+    }
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.add('mobile-closed');
+    document.getElementById('sidebar-backdrop').classList.add('hidden');
+  }
+  window.toggleSidebar = toggleSidebar;
+  window.closeSidebar = closeSidebar;
+
+  async function signInHeadPanel() {
+    showScreenLoader();
+    const msgEl = document.getElementById('head-auth-msg');
+    if (msgEl) msgEl.classList.add('hidden');
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const res = await auth.signInWithPopup(provider);
+      const email = (res.user?.email || '').toLowerCase();
+      if (email !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+        await auth.signOut();
+        if (msgEl) {
+          msgEl.innerText = 'Access Denied: Only ' + AUTHORIZED_HEAD_EMAIL + ' is authorized.';
+          msgEl.classList.remove('hidden');
+        }
+        forceHideScreenLoader();
+      }
+    } catch (e) {
+      if (msgEl) {
+        msgEl.innerText = 'Sign-In Error: ' + (e.message || 'Google login failed');
+        msgEl.classList.remove('hidden');
+      }
+      forceHideScreenLoader();
+    }
+  }
+  window.signInHeadPanel = signInHeadPanel;
+
+  function closeAdminModal() {
+    forceHideScreenLoader();
+    auth.signOut().finally(() => forceHideScreenLoader());
+  }
+  window.closeAdminModal = closeAdminModal;
+
+  function populateAdminClassFilterDropdown() {
+    const select = document.getElementById('admin-class-filter-select');
+    if (select) {
+      select.innerHTML = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+  }
+
+  function updatePendingBadges() {
+    const pendingHM = studentApprovalRequests.filter(a => a.status === 'PENDING_HM' || !a.status).length;
+    const pendingComplaints = studentComplaints.filter(c => c.status === 'PENDING').length;
+    const pendingExtReqs = pendingRequests.filter(r => r.status === 'PENDING' || !r.status).length;
+    const pendingStudentLeaves = studentLeaveRequests.filter(l => l.status === 'PENDING').length;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    set('hm-card-total', studentApprovalRequests.length);
+    set('hm-card-pending-hm', pendingHM);
+    set('hm-card-pending-ct', studentApprovalRequests.filter(a => a.status === 'PENDING_CT').length);
+    set('hm-card-approved', studentApprovalRequests.filter(a => a.status === 'APPROVED').length);
+    set('hm-card-rejected', studentApprovalRequests.filter(a => a.status === 'REJECTED').length);
+    set('hm-menu-pending', pendingHM);
+    set('complaints-tab-count', pendingComplaints);
+    set('req-tab-count', pendingExtReqs);
+    set('leave-tab-count', pendingStudentLeaves);
+    renderTeacherApprovalCount();
+  }
+
+  function switchAdminTab(tab) {
+    const tabs = ['home','requests','leaves','teacher-leaves','teacher-approvals','student-approvals','complaints','absent-calls','circulars','admin-settings'];
+    tabs.forEach(t => {
+      const el = document.getElementById('admin-tab-' + t);
+      if (el) el.classList.add('hidden');
+    });
+    const target = document.getElementById('admin-tab-' + tab);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.menu-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+    });
+
+    if (tab === 'teacher-approvals') renderTeacherApprovals();
+    if (tab === 'student-approvals') renderStudentApprovalRequests();
+    if (tab === 'complaints') renderStudentComplaints();
+    if (tab === 'absent-calls') renderAbsentCallTracker();
+    if (tab === 'circulars') renderSchoolCircularsList();
+    if (tab === 'leaves') renderStudentLeaveRequests();
+    if (tab === 'teacher-leaves') renderTeacherLeaveRequests();
+    if (tab === 'requests') renderAdminRequests();
+    if (tab === 'admin-settings') {
+      const hoursEl = document.getElementById('cleanup-hours-select');
+      if (hoursEl) hoursEl.value = localStorage.getItem('sps_cleanup_hours') || '24';
+      const signEl = document.getElementById('admin-sign-name');
+      if (signEl) signEl.value = localStorage.getItem('sps_admin_signature_name') || 'MD EHTESAB (HEADMASTER)';
+    }
+    if (window.innerWidth < 1024) closeSidebar();
+  }
+  window.switchAdminTab = switchAdminTab;
+
+  async function renderTeacherApprovalCount() {
+    const countEl = document.getElementById('teacher-approval-count');
+    if (!countEl || !auth.currentUser) return;
+    try {
+      const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
+      countEl.innerText = snap.size;
+    } catch (err) {
+      console.error('Teacher approval count:', err);
+    }
+  }
+
+  // ===== FIXED APPROVE/REJECT: data-uid + event binding (no broken onclick quotes) =====
+  async function renderTeacherApprovals() {
+    const container = document.getElementById('admin-teacher-approval-list');
+    if (!container) return;
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+      container.innerHTML = '<div class="p-4 rounded-xl bg-red-50 text-red-700 font-bold">केवल अधिकृत Headmaster इस सूची को देख सकता है।</div>';
+      return;
+    }
+    container.innerHTML = '<div class="p-6 text-center text-slate-500 font-semibold"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><br>शिक्षक आवेदन लोड हो रहे हैं...</div>';
+    try {
+      const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
+      const countEl = document.getElementById('teacher-approval-count');
+      if (countEl) countEl.innerText = snap.size;
+      if (snap.empty) {
+        container.innerHTML = '<div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-white text-slate-500"><i class="fa-solid fa-circle-check text-3xl text-emerald-500 mb-2"></i><br><b>कोई Pending Teacher Request नहीं है।</b></div>';
+        return;
+      }
+      container.innerHTML = snap.docs.map(doc => {
+        const t = doc.data() || {};
+        const uid = doc.id;
+        const name = escapeTeacherHtml(t.name || t.teacherName || 'नाम उपलब्ध नहीं');
+        const email = escapeTeacherHtml(t.email || '');
+        const phone = escapeTeacherHtml(t.phone || t.mobile || '');
+        const subject = escapeTeacherHtml(t.subject || '');
+        const cls = escapeTeacherHtml(t.className || t.assignedClass || t.class || '');
+        const joiningDate = escapeTeacherHtml(t.joiningDate || '');
+        const teacherId = escapeTeacherHtml(t.teacherId || '');
+        const photo = t.photoURL
+          ? `<img src="${escapeTeacherHtml(t.photoURL)}" alt="" class="w-14 h-14 rounded-full object-cover border-2 border-emerald-200">`
+          : '<div class="w-14 h-14 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl"><i class="fa-solid fa-user"></i></div>';
+        return `<div class="bg-white border-2 border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center gap-3">
+            ${photo}
+            <div class="min-w-0 flex-1">
+              <div class="font-black text-slate-900">${name}</div>
+              <div class="text-xs text-slate-500 break-all">${email}</div>
+              ${teacherId ? `<div class="text-xs font-bold text-indigo-700 mt-0.5">ID: ${teacherId}</div>` : ''}
+            </div>
+            <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg font-black text-[10px]">PENDING</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 rounded-xl p-3">
+            <div><b>Mobile:</b> ${phone || '—'}</div>
+            <div><b>Joining:</b> ${joiningDate || '—'}</div>
+            <div><b>Subject:</b> ${subject || '—'}</div>
+            <div><b>Class:</b> ${cls || '—'}</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-approve-teacher flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-3 rounded-xl font-black text-sm shadow" data-uid="${safeUidAttr(uid)}">
+              <i class="fa-solid fa-check"></i> Approve Teacher
+            </button>
+            <button type="button" class="btn-reject-teacher flex-1 min-w-[110px] bg-red-600 hover:bg-red-700 active:scale-95 text-white px-4 py-3 rounded-xl font-black text-sm shadow" data-uid="${safeUidAttr(uid)}">
+              <i class="fa-solid fa-xmark"></i> Reject
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Bind events safely (fixes broken onclick quote bug)
+      container.querySelectorAll('.btn-approve-teacher').forEach(btn => {
+        btn.addEventListener('click', () => approveTeacherRegistration(btn.getAttribute('data-uid')));
+      });
+      container.querySelectorAll('.btn-reject-teacher').forEach(btn => {
+        btn.addEventListener('click', () => rejectTeacherRegistration(btn.getAttribute('data-uid')));
+      });
+    } catch (err) {
+      console.error('Load teacher approvals:', err);
+      container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700"><b>Teacher requests लोड नहीं हुए।</b><br>${escapeTeacherHtml(err.message || 'Firestore permission error')}<br><span class="text-xs">Firestore Rules में teacher_profiles read/update allow करें (headmaster email)।</span></div>`;
+    }
+  }
+  window.renderTeacherApprovals = renderTeacherApprovals;
+
+  async function approveTeacherRegistration(uid) {
+    if (!uid) return alert('Invalid teacher id');
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+      return alert('केवल अधिकृत Headmaster शिक्षक को approve कर सकता है।');
+    }
+    if (!confirm('क्या आप इस शिक्षक का रजिस्ट्रेशन Approve करना चाहते हैं?')) return;
+    showScreenLoader();
+    try {
+      const ref = db.collection('teacher_profiles').doc(uid);
+      const snap = await ref.get();
+      if (!snap.exists) throw new Error('Teacher profile not found: ' + uid);
+      const t = snap.data() || {};
+      await ref.update({
+        status: 'APPROVED',
+        approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        approvedBy: auth.currentUser.email,
+        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        reviewedBy: auth.currentUser.uid
+      });
+      let teachersList = JSON.parse(localStorage.getItem('smart_school_teachers') || '[]');
+      if (!teachersList.some(x => x.uid === uid)) {
+        teachersList.push({
+          uid,
+          teacherId: t.teacherId || '',
+          name: String(t.name || t.teacherName || 'TEACHER').toUpperCase(),
+          subject: String(t.subject || '').toUpperCase(),
+          phone: t.phone || t.mobile || '',
+          email: t.email || '',
+          photoURL: t.photoURL || '',
+          joiningDate: t.joiningDate || '',
+          assignedClass: t.assignedClass || t.className || t.class || '',
+          status: 'APPROVED'
+        });
+        localStorage.setItem('smart_school_teachers', JSON.stringify(teachersList));
+      }
+      try { await syncHeadCloud(); } catch (e) { console.warn(e); }
+      showUniquePopup('success', 'Teacher Approved', 'शिक्षक Approve हो गया। अब वो Google login करके Dashboard खोल सकते हैं।');
+      await renderTeacherApprovals();
+      updatePendingBadges();
+    } catch (err) {
+      console.error(err);
+      alert('Approve नहीं हुआ:\n' + (err.message || 'Firestore error') + '\n\nRules में teacher_profiles update permission check करें।');
+    } finally {
+      forceHideScreenLoader();
+    }
+  }
+  window.approveTeacherRegistration = approveTeacherRegistration;
+
+  async function rejectTeacherRegistration(uid) {
+    if (!uid) return alert('Invalid teacher id');
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+      return alert('केवल अधिकृत Headmaster आवेदन reject कर सकता है।');
+    }
+    if (!confirm('क्या आप इस शिक्षक का आवेदन Reject करना चाहते हैं?')) return;
+    showScreenLoader();
+    try {
+      await db.collection('teacher_profiles').doc(uid).update({
+        status: 'REJECTED',
+        rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        rejectedBy: auth.currentUser.email,
+        reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        reviewedBy: auth.currentUser.uid
+      });
+      showUniquePopup('success', 'Request Rejected', 'शिक्षक का आवेदन Reject कर दिया गया है।');
+      await renderTeacherApprovals();
+      updatePendingBadges();
+    } catch (err) {
+      console.error(err);
+      alert('Reject नहीं हुआ:\n' + (err.message || 'Firestore error'));
+    } finally {
+      forceHideScreenLoader();
+    }
+  }
+  window.rejectTeacherRegistration = rejectTeacherRegistration;
+
+  function renderStudentApprovalRequests() {
+    const container = document.getElementById('admin-student-approval-list');
+    if (!container) return;
+    const cf = document.getElementById('admin-class-filter-select')?.value || 'ALL';
+    const q = (document.getElementById('search-student-app-suffix')?.value || '').toLowerCase().trim();
+    const list = studentApprovalRequests.filter(r =>
+      (cf === 'ALL' || r.student?.className === cf) &&
+      (!q || (r.appNumber || '').toLowerCase().includes(q))
+    );
+    container.innerHTML = list.length ? list.map((req) => {
+      const idx = studentApprovalRequests.indexOf(req);
+      return `<div class="bg-white border rounded-2xl p-4 space-y-2 shadow-sm">
+        <div class="flex justify-between font-bold text-sm"><span>App No: ${escapeTeacherHtml(req.appNumber)} (${escapeTeacherHtml(req.type)})</span><span class="text-xs">${escapeTeacherHtml(req.status)}</span></div>
+        <div class="text-xs">Name: <b>${escapeTeacherHtml(req.student?.name||'')}</b> | Class: ${escapeTeacherHtml(req.student?.className||'')} | Roll: ${escapeTeacherHtml(req.student?.roll||'')}</div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="approveStudentAction(${idx})" class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Approve</button>
+          <button onclick="rejectStudentAction(${idx})" class="bg-red-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Reject</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="text-center py-10 text-slate-400 font-bold">No requests</div>';
+  }
+  window.renderStudentApprovalRequests = renderStudentApprovalRequests;
+
+  function approveStudentAction(i) {
+    const req = studentApprovalRequests[i];
+    if (!req) return;
+    req.status = 'APPROVED';
+    req.approvedAt = Date.now();
+    const s = students.find(x => x.appNumber === req.appNumber || (x.name === req.student?.name && x.roll === req.student?.roll));
+    if (s) s.status = 'APPROVED';
+    localStorage.setItem('smart_school_students', JSON.stringify(students));
+    localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+    syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
+    showUniquePopup('success', 'Approved', 'Student request approved.');
+  }
+  function rejectStudentAction(i) {
+    if (!studentApprovalRequests[i]) return;
+    studentApprovalRequests[i].status = 'REJECTED';
+    localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+    syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
+  }
+  window.approveStudentAction = approveStudentAction;
+  window.rejectStudentAction = rejectStudentAction;
+
+  function renderStudentComplaints() {
+    const el = document.getElementById('admin-complaints-list');
+    if (!el) return;
+    const pending = studentComplaints.map((c, i) => ({ c, i })).filter(x => x.c.status === 'PENDING');
+    el.innerHTML = pending.length ? pending.map(({ c, i }) =>
+      `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(c.name)}</b> (${escapeTeacherHtml(c.className)}) — ${escapeTeacherHtml(c.reason)}
+      <button onclick="completeComplaint(${i})" class="ml-2 bg-green-600 text-white px-2 py-1 rounded font-bold">Complete</button></div>`
+    ).join('') : '<div class="text-slate-400 font-bold py-8 text-center">No complaints</div>';
+  }
+  function completeComplaint(i) {
+    if (!studentComplaints[i]) return;
+    studentComplaints[i].status = 'COMPLETED';
+    localStorage.setItem('sps_student_complaints', JSON.stringify(studentComplaints));
+    syncHeadCloud(); updatePendingBadges(); renderStudentComplaints();
+  }
+  window.renderStudentComplaints = renderStudentComplaints;
+  window.completeComplaint = completeComplaint;
+
+  function renderAbsentCallTracker() {
+    const today = getTodayDateString();
+    const td = attendanceRecords[today] || {};
+    const abs = students.filter(s => s.status === 'APPROVED' && td[`${s.className}_${s.roll}`]?.status === 'Absent');
+    const badge = document.getElementById('absent-count-badge');
+    if (badge) badge.innerText = 'Total Absent: ' + abs.length;
+    const list = document.getElementById('admin-absent-call-list');
+    if (list) list.innerHTML = abs.length
+      ? abs.map(s => `<div class="p-3 border rounded-2xl text-xs font-bold bg-white">[${escapeTeacherHtml(s.className)}] Roll ${escapeTeacherHtml(s.roll)} — ${escapeTeacherHtml(s.name)} (${escapeTeacherHtml(s.parentPhone||'-')})</div>`).join('')
+      : '<div class="text-slate-400 font-bold py-8 text-center">No absentees today</div>';
+  }
+  window.renderAbsentCallTracker = renderAbsentCallTracker;
+
+  function publishSchoolCircular() {
+    const title = document.getElementById('circular-title').value.trim();
+    const msg = document.getElementById('circular-msg').value.trim();
+    if (!title || !msg) return showUniquePopup('success', 'Incomplete', 'Title और message दोनों भरें।');
+    schoolCirculars.push({ title, msg, date: getTodayDateString() });
+    localStorage.setItem('sps_school_circulars', JSON.stringify(schoolCirculars));
+    document.getElementById('circular-title').value = '';
+    document.getElementById('circular-msg').value = '';
+    syncHeadCloud(); renderSchoolCircularsList();
+    showUniquePopup('success', 'Published', 'Circular broadcast हो गया।');
+  }
+  function renderSchoolCircularsList() {
+    const el = document.getElementById('admin-circulars-list');
+    if (!el) return;
+    el.innerHTML = schoolCirculars.length
+      ? schoolCirculars.slice().reverse().map(c => `<div class="p-3 border rounded-xl text-xs bg-white"><b>${escapeTeacherHtml(c.title)}</b> (${escapeTeacherHtml(c.date)}): ${escapeTeacherHtml(c.msg)}</div>`).join('')
+      : 'No circulars';
+  }
+  window.publishSchoolCircular = publishSchoolCircular;
+  window.renderSchoolCircularsList = renderSchoolCircularsList;
+
+  function renderStudentLeaveRequests() {
+    const pending = studentLeaveRequests.map((l, realIndex) => ({ l, realIndex })).filter(x => x.l.status === 'PENDING');
+    const el = document.getElementById('admin-leave-list');
+    if (!el) return;
+    el.innerHTML = pending.length
+      ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(l.name||'')}</b> (${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')}): ${escapeTeacherHtml(l.reason||'')}
+        <button onclick="approveStudentLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button>
+        <button onclick="rejectStudentLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1 font-bold">Reject</button></div>`).join('')
+      : '<div class="text-slate-400 font-bold py-8 text-center">No pending leaves</div>';
+  }
+  function approveStudentLeave(i) {
+    if (!studentLeaveRequests[i]) return;
+    studentLeaveRequests[i].status = 'APPROVED';
+    localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
+    syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
+    showUniquePopup('success', 'Leave Approved', 'Student leave approve हो गई।');
+  }
+  function rejectStudentLeave(i) {
+    if (!studentLeaveRequests[i]) return;
+    studentLeaveRequests[i].status = 'REJECTED';
+    localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
+    syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
+  }
+  window.renderStudentLeaveRequests = renderStudentLeaveRequests;
+  window.approveStudentLeave = approveStudentLeave;
+  window.rejectStudentLeave = rejectStudentLeave;
+
+  function renderTeacherLeaveRequests() {
+    const pending = teacherLeaveRequests.map((l, realIndex) => ({ l, realIndex })).filter(x => x.l.status === 'PENDING');
+    const el = document.getElementById('admin-teacher-leave-list');
+    if (!el) return;
+    el.innerHTML = pending.length
+      ? pending.map(({ l, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm"><b>${escapeTeacherHtml(l.name||'')}</b> (${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')}): ${escapeTeacherHtml(l.reason||'')}
+        <button onclick="approveTeacherLeave(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button>
+        <button onclick="rejectTeacherLeave(${realIndex})" class="bg-red-600 text-white px-2 py-1 rounded ml-1 font-bold">Reject</button></div>`).join('')
+      : '<div class="text-slate-400 font-bold py-8 text-center">No pending teacher leaves</div>';
+  }
+  function approveTeacherLeave(i) {
+    if (!teacherLeaveRequests[i]) return;
+    teacherLeaveRequests[i].status = 'APPROVED';
+    localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
+    syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
+    showUniquePopup('success', 'Teacher Leave Approved', 'Teacher leave approve हो गई।');
+  }
+  function rejectTeacherLeave(i) {
+    if (!teacherLeaveRequests[i]) return;
+    teacherLeaveRequests[i].status = 'REJECTED';
+    localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
+    syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
+  }
+  window.renderTeacherLeaveRequests = renderTeacherLeaveRequests;
+  window.approveTeacherLeave = approveTeacherLeave;
+  window.rejectTeacherLeave = rejectTeacherLeave;
+
+  function renderAdminRequests() {
+    const pending = pendingRequests.map((r, realIndex) => ({ r, realIndex })).filter(x => x.r.status === 'PENDING' || !x.r.status);
+    const el = document.getElementById('admin-req-list');
+    if (!el) return;
+    el.innerHTML = pending.length
+      ? pending.map(({ r, realIndex }) => `<div class="p-3 border rounded-2xl text-xs bg-white shadow-sm">Time until <b>${escapeTeacherHtml(r.targetTime||'-')}</b>: ${escapeTeacherHtml(r.reason||'')}
+        <button onclick="approveTimeExtensionRequest(${realIndex})" class="bg-green-600 text-white px-2 py-1 rounded ml-2 font-bold">Approve</button></div>`).join('')
+      : '<div class="text-slate-400 font-bold py-8 text-center">No pending requests</div>';
+  }
+  function approveTimeExtensionRequest(realIndex) {
+    if (!pendingRequests[realIndex]) return;
+    pendingRequests[realIndex].status = 'APPROVED';
+    const targetDate = pendingRequests[realIndex].date || getTodayDateString();
+    if (pendingRequests[realIndex].targetTime) {
+      extendedTimeLimits[targetDate] = pendingRequests[realIndex].targetTime;
+      localStorage.setItem('sps_extended_time_limits', JSON.stringify(extendedTimeLimits));
+    }
+    localStorage.setItem('sps_pending_requests', JSON.stringify(pendingRequests));
+    syncHeadCloud(); updatePendingBadges(); renderAdminRequests();
+    showUniquePopup('success', 'Time Extended', 'अटेंडेंस समय सीमा approve कर दी गई।');
+  }
+  window.renderAdminRequests = renderAdminRequests;
+  window.approveTimeExtensionRequest = approveTimeExtensionRequest;
+
+  function openAdmissionAdminFromHeadmaster() {
+    showUniquePopup('success', 'Admissions', 'Admission data मुख्य School Portal से sync होकर Student Requests में दिखता है। Teacher Approvals से नए शिक्षक Approve करें।');
+    switchAdminTab('student-approvals');
+  }
+  function downloadApprovedStudentsReportPDF() {
+    const selectedClassFilter = (document.getElementById('admin-class-filter-select')?.value || 'ALL').toUpperCase().trim();
+    const approvedList = studentApprovalRequests.filter(r => {
+      const s = r.student || {};
+      return r.status === 'APPROVED' && (selectedClassFilter === 'ALL' || String(s.className||'').toUpperCase().trim() === selectedClassFilter);
+    });
+    if (!approvedList.length) return showUniquePopup('success', 'No Data', 'कोई approved student report नहीं मिली।');
+    const rows = approvedList.map((req, idx) => {
+      const s = req.student || {};
+      return `<tr><td>${idx+1}</td><td>${req.appNumber||'-'}</td><td>${s.name||'-'}</td><td>${s.className||'-'}</td><td>${s.roll||'-'}</td><td>${s.parentName||'-'} (${s.parentPhone||'-'})</td></tr>`;
+    }).join('');
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html><head><title>Approved Students</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px}th{background:#4338ca;color:#fff}</style></head><body><h2>Approved Students</h2><p>Class: <b>${selectedClassFilter}</b></p><table><thead><tr><th>#</th><th>App</th><th>Name</th><th>Class</th><th>Roll</th><th>Parent</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=function(){window.print()}<\/script></body></html>`);
+    w.document.close();
+  }
+  function saveNewAdminPin() {
+    const newPin = (document.getElementById('new-admin-pin')?.value || '').trim();
+    if (newPin.length < 3) return showUniquePopup('success', 'Invalid PIN', 'PIN कम से कम 3-4 अंकों का होना चाहिए।');
+    localStorage.setItem('sps_admin_pin', newPin);
+    document.getElementById('new-admin-pin').value = '';
+    syncHeadCloud();
+    showUniquePopup('success', 'PIN Saved', 'PIN सेव हो गया।');
+  }
+  function saveAdminSignatureName() {
+    const signName = (document.getElementById('admin-sign-name')?.value || '').trim().toUpperCase();
+    if (!signName) return showUniquePopup('success', 'Name Required', 'Signature name दर्ज करें।');
+    localStorage.setItem('sps_admin_signature_name', signName);
+    syncHeadCloud();
+    showUniquePopup('success', 'Signature Saved', 'Signature name सेव हो गया।');
+  }
+  function saveCleanupSettings() {
+    const hours = document.getElementById('cleanup-hours-select')?.value || '24';
+    localStorage.setItem('sps_cleanup_hours', hours);
+    syncHeadCloud();
+    showUniquePopup('success', 'Settings Updated', `Timer ${hours} hours पर सेट।`);
+  }
+  function forceCleanExpiredNow() {
+    const hours = parseInt(localStorage.getItem('sps_cleanup_hours') || '24', 10);
+    const limitMs = hours * 60 * 60 * 1000;
+    const now = Date.now();
+    studentApprovalRequests = studentApprovalRequests.filter(req => {
+      if (req.status === 'APPROVED' && req.approvedAt && (now - req.approvedAt > limitMs)) return false;
+      return true;
+    });
+    localStorage.setItem('sps_student_approvals', JSON.stringify(studentApprovalRequests));
+    syncHeadCloud(); updatePendingBadges(); renderStudentApprovalRequests();
+    showUniquePopup('success', 'Cleanup Done', 'Expired requests साफ़।');
+  }
+  window.openAdmissionAdminFromHeadmaster = openAdmissionAdminFromHeadmaster;
+  window.downloadApprovedStudentsReportPDF = downloadApprovedStudentsReportPDF;
+  window.saveNewAdminPin = saveNewAdminPin;
+  window.saveAdminSignatureName = saveAdminSignatureName;
+  window.saveCleanupSettings = saveCleanupSettings;
+  window.forceCleanExpiredNow = forceCleanExpiredNow;
+
+  async function syncHeadCloud() {
     if (!auth.currentUser) return;
     showScreenLoader();
     try {
-      const snap = await DOC_REF.get();
-      const cloudData = (snap.exists && snap.data()?.data) ? snap.data().data : {};
-      if (cloudData.smart_school_students) students = JSON.parse(cloudData.smart_school_students) || [];
-      if (cloudData.smart_school_attendance) attendanceRecords = JSON.parse(cloudData.smart_school_attendance) || {};
-      if (cloudData.sps_edit_limits) editLimits = JSON.parse(cloudData.sps_edit_limits) || {};
-      if (cloudData.sps_extended_time_limits) extendedTimeLimits = JSON.parse(cloudData.sps_extended_time_limits) || {};
-      if (cloudData.sps_pending_requests) pendingRequests = JSON.parse(cloudData.sps_pending_requests) || [];
-      if (cloudData.sps_student_leaves) studentLeaveRequests = JSON.parse(cloudData.sps_student_leaves) || [];
-      if (cloudData.sps_teacher_leaves) teacherLeaveRequests = JSON.parse(cloudData.sps_teacher_leaves) || [];
-      if (cloudData.sps_student_approvals) studentApprovalRequests = JSON.parse(cloudData.sps_student_approvals) || [];
-      if (cloudData.sps_student_complaints) studentComplaints = JSON.parse(cloudData.sps_student_complaints) || [];
-      if (cloudData.sps_school_circulars) schoolCirculars = JSON.parse(cloudData.sps_school_circulars) || [];
-      if (cloudData.sps_absent_call_records) absentCallRecords = JSON.parse(cloudData.sps_absent_call_records) || {};
-      if (cloudData.sps_cleanup_hours) {
-        const el = document.getElementById('cleanup-hours-select');
-        if (el) el.value = cloudData.sps_cleanup_hours;
-        localStorage.setItem('sps_cleanup_hours', cloudData.sps_cleanup_hours);
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && LOCAL_PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k);
       }
-      if (cloudData.sps_admin_signature_name) {
-        const el = document.getElementById('admin-sign-name');
-        if (el) el.value = cloudData.sps_admin_signature_name;
-        localStorage.setItem('sps_admin_signature_name', cloudData.sps_admin_signature_name);
+      await db.doc(SCHOOL_DOC).set({
+        schoolName: 'Smart Public School Andharkotha',
+        data,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedBy: auth.currentUser.email
+      }, { merge: true });
+    } catch (err) {
+      console.warn('syncHeadCloud failed:', err);
+    } finally {
+      forceHideScreenLoader();
+    }
+  }
+  window.syncHeadCloud = syncHeadCloud;
+
+  async function pullCloudData() {
+    if (!auth.currentUser) return;
+    try {
+      const snap = await db.doc(SCHOOL_DOC).get();
+      if (snap.exists && snap.data()?.data) {
+        Object.entries(snap.data().data).forEach(([k, v]) => {
+          if (LOCAL_PREFIXES.some(p => k.startsWith(p)) && typeof v === 'string') localStorage.setItem(k, v);
+        });
+        students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
+        attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
+        pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
+        studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
+        teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
+        studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
+        studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
+        schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
+        absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
+        editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
+        extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
       }
+    } catch (e) {
+      console.warn('Cloud pull skipped:', e);
+    }
+  }
+
+  async function refreshAllPanels() {
+    showScreenLoader();
+    try {
+      await pullCloudData();
       populateAdminClassFilterDropdown();
       updatePendingBadges();
+      await renderTeacherApprovals();
       renderStudentApprovalRequests();
       renderStudentComplaints();
       renderAbsentCallTracker();
@@ -911,60 +1001,52 @@
       renderStudentLeaveRequests();
       renderTeacherLeaveRequests();
       renderAdminRequests();
-      if (typeof renderTeacherApprovals === 'function') renderTeacherApprovals();
-    } catch (pullErr) {
-      console.warn('pullDirectFromFirestore failed:', pullErr);
+      showUniquePopup('success', 'Refreshed', 'सभी panels अपडेट हो गए।');
     } finally {
       forceHideScreenLoader();
     }
   }
+  window.refreshAllPanels = refreshAllPanels;
 
-  async function pushDirectToFirestore() {
-    if (!auth.currentUser) return;
+  auth.onAuthStateChanged(async (user) => {
     showScreenLoader();
     try {
-      const payload = {
-        smart_school_students: JSON.stringify(students),
-        smart_school_attendance: JSON.stringify(attendanceRecords),
-        sps_edit_limits: JSON.stringify(editLimits),
-        sps_extended_time_limits: JSON.stringify(extendedTimeLimits),
-        sps_pending_requests: JSON.stringify(pendingRequests),
-        sps_student_leaves: JSON.stringify(studentLeaveRequests),
-        sps_teacher_leaves: JSON.stringify(teacherLeaveRequests),
-        sps_student_approvals: JSON.stringify(studentApprovalRequests),
-        sps_student_complaints: JSON.stringify(studentComplaints),
-        sps_school_circulars: JSON.stringify(schoolCirculars),
-        sps_absent_call_records: JSON.stringify(absentCallRecords),
-        sps_cleanup_hours: document.getElementById('cleanup-hours-select')?.value || localStorage.getItem('sps_cleanup_hours') || '24',
-        sps_admin_signature_name: (document.getElementById('admin-sign-name')?.value || localStorage.getItem('sps_admin_signature_name') || 'MD EHTESAB (HEADMASTER)').toUpperCase()
-      };
-      await DOC_REF.set({
-        schoolName: 'Smart Public School Andharkotha',
-        data: payload,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedBy: auth.currentUser.email
-      }, { merge: true });
-    } catch (pushErr) {
-      console.warn('pushDirectToFirestore failed:', pushErr);
+      const msgEl = document.getElementById('head-auth-msg');
+      if (user && (user.email || '').toLowerCase() === AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+        document.getElementById('head-signin-screen').classList.add('hidden');
+        document.getElementById('head-panel-wrapper').classList.remove('hidden');
+        await pullCloudData();
+        populateAdminClassFilterDropdown();
+        updatePendingBadges();
+        switchAdminTab('home');
+        await renderTeacherApprovals();
+        renderStudentApprovalRequests();
+        renderStudentComplaints();
+        renderAbsentCallTracker();
+        renderSchoolCircularsList();
+        renderStudentLeaveRequests();
+        renderTeacherLeaveRequests();
+        renderAdminRequests();
+      } else {
+        if (user) {
+          await auth.signOut();
+          if (msgEl) {
+            msgEl.innerText = 'Access Denied: Only ' + AUTHORIZED_HEAD_EMAIL + ' is authorized.';
+            msgEl.classList.remove('hidden');
+          }
+        }
+        document.getElementById('head-panel-wrapper').classList.add('hidden');
+        document.getElementById('head-signin-screen').classList.remove('hidden');
+      }
+    } catch (e) {
+      console.error(e);
+      document.getElementById('head-panel-wrapper').classList.add('hidden');
+      document.getElementById('head-signin-screen').classList.remove('hidden');
     } finally {
-      forceHideScreenLoader();
-    }
-  }
-
-  window.syncHeadCloud = pushDirectToFirestore;
-  // Do not start another heavy loader race on auth; main handler already loads the panel.
-  // Optional quiet refresh after a short delay once head is signed in.
-  auth.onAuthStateChanged((user) => {
-    if (user && (user.email || '').toLowerCase() === 'bmd25403@gmail.com') {
-      setTimeout(() => {
-        pullDirectFromFirestore().catch(() => forceHideScreenLoader());
-      }, 400);
-    } else {
       forceHideScreenLoader();
     }
   });
 })();
 </script>
-
 </body>
 </html>
