@@ -190,6 +190,9 @@
                     <button id="tab-btn-teacher-leave" onclick="switchAdminTab('teacher-leaves')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-user-clock"></i> Teacher Leaves
                     </button>
+                    <button id="tab-btn-teacher-approvals" onclick="switchAdminTab('teacher-approvals')" class="text-xs font-bold px-3.5 py-2 bg-emerald-600 text-white rounded-xl shadow shrink-0 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-check"></i> Teacher Approvals (<span id="teacher-approval-count">0</span>)
+                    </button>
                     <button id="tab-btn-req" onclick="switchAdminTab('requests')" class="text-xs font-bold px-3.5 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 shrink-0 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-clock-rotate-left"></i> Time / Chance (<span id="req-tab-count">0</span>)
                     </button>
@@ -268,6 +271,16 @@
                 <!-- TAB 3: TEACHER LEAVE REQUESTS -->
                 <div id="admin-tab-teacher-leaves" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
                     <div id="admin-teacher-leave-list" class="space-y-3.5 pb-4">No pending teacher leave requests.</div>
+                </div>
+
+                <!-- TEACHER SELF-REGISTRATION APPROVALS -->
+                <div id="admin-tab-teacher-approvals" class="hidden flex-1 overflow-y-auto space-y-3.5 pr-2 text-xs sm:text-sm">
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+                        <h4 class="font-extrabold text-emerald-900 text-sm"><i class="fa-solid fa-user-check text-emerald-600"></i> शिक्षक रजिस्ट्रेशन अप्रूवल</h4>
+                        <p class="text-xs text-emerald-800 mt-1">यहाँ Gmail से रजिस्ट्रेशन करने वाले शिक्षकों की जानकारी देखकर Approve या Reject करें। Approve होने के बाद ही शिक्षक अपना डैशबोर्ड खोल पाएँगे।</p>
+                        <button onclick="renderTeacherApprovals()" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-xl font-bold text-xs"><i class="fa-solid fa-rotate"></i> Refresh Requests</button>
+                    </div>
+                    <div id="admin-teacher-approval-list" class="space-y-3.5 pb-4">Loading teacher requests...</div>
                 </div>
 
                 <!-- TAB 4: TIME EXTENSION / CHANCE REQUESTS -->
@@ -468,6 +481,7 @@
                 renderSchoolCircularsList();
                 renderStudentLeaveRequests();
                 renderTeacherLeaveRequests();
+                renderTeacherApprovals();
                 renderAdminRequests();
             } else {
                 if (user) {
@@ -510,9 +524,10 @@
             document.getElementById('complaints-tab-count').innerText = pendingComplaints;
             document.getElementById('req-tab-count').innerText = pendingExtReqs;
             document.getElementById('leave-tab-count').innerText = pendingStudentLeaves;
+            renderTeacherApprovalCount();
         }
         function switchAdminTab(tab) {
-            ['requests','leaves','teacher-leaves','student-approvals','complaints','absent-calls','circulars','admin-settings'].forEach(t => document.getElementById('admin-tab-' + t).classList.add('hidden'));
+            ['requests','leaves','teacher-leaves','teacher-approvals','student-approvals','complaints','absent-calls','circulars','admin-settings'].forEach(t => document.getElementById('admin-tab-' + t).classList.add('hidden'));
             const map = {
                 'student-approvals': 'admin-tab-student-approvals',
                 'complaints': 'admin-tab-complaints',
@@ -520,11 +535,100 @@
                 'circulars': 'admin-tab-circulars',
                 'leaves': 'admin-tab-leaves',
                 'teacher-leaves': 'admin-tab-teacher-leaves',
+                'teacher-approvals': 'admin-tab-teacher-approvals',
                 'requests': 'admin-tab-requests',
                 'admin-settings': 'admin-tab-admin-settings'
             };
             document.getElementById(map[tab]).classList.remove('hidden');
+            if (tab === 'teacher-approvals') renderTeacherApprovals();
         }
+        function escapeTeacherHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        async function renderTeacherApprovalCount() {
+            const countEl = document.getElementById('teacher-approval-count');
+            if (!countEl || !auth.currentUser) return;
+            try {
+                const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
+                countEl.innerText = snap.size;
+            } catch (err) { console.error('Teacher approval count:', err); }
+        }
+
+        async function renderTeacherApprovals() {
+            const container = document.getElementById('admin-teacher-approval-list');
+            if (!container) return;
+            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) {
+                container.innerHTML = '<div class="p-4 rounded-xl bg-red-50 text-red-700 font-bold">केवल अधिकृत Headmaster इस सूची को देख सकता है।</div>';
+                return;
+            }
+            container.innerHTML = '<div class="p-4 text-center text-gray-500">शिक्षक आवेदन लोड हो रहे हैं...</div>';
+            try {
+                const snap = await db.collection('teacher_profiles').where('status', '==', 'PENDING').get();
+                document.getElementById('teacher-approval-count').innerText = snap.size;
+                if (snap.empty) {
+                    container.innerHTML = '<div class="p-6 text-center rounded-2xl border border-dashed text-gray-500"><i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-2"></i><br>अभी कोई Pending Teacher Request नहीं है।</div>';
+                    return;
+                }
+                container.innerHTML = snap.docs.map(doc => {
+                    const t = doc.data() || {};
+                    const uid = doc.id;
+                    const name = escapeTeacherHtml(t.name || t.teacherName || 'नाम उपलब्ध नहीं');
+                    const email = escapeTeacherHtml(t.email || '');
+                    const phone = escapeTeacherHtml(t.phone || t.mobile || '');
+                    const subject = escapeTeacherHtml(t.subject || '');
+                    const cls = escapeTeacherHtml(t.className || t.assignedClass || t.class || '');
+                    const joiningDate = escapeTeacherHtml(t.joiningDate || '');
+                    const teacherId = escapeTeacherHtml(t.teacherId || '');
+                    const photo = t.photoURL ? `<img src="${escapeTeacherHtml(t.photoURL)}" alt="" class="w-12 h-12 rounded-full object-cover border">` : '<div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg"><i class="fa-solid fa-user"></i></div>';
+                    return `<div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
+                        <div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="font-extrabold text-gray-900 text-sm">${name}</div><div class="text-gray-500 break-all">${email}</div>${teacherId ? `<div class="text-indigo-700 font-bold mt-1">Teacher ID: ${teacherId}</div>` : ''}</div><span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg font-bold text-[10px]">PENDING</span></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-700">
+                            <div><b>मोबाइल:</b> ${phone || '—'}</div><div><b>Joining Date:</b> ${joiningDate || '—'}</div>
+                            <div><b>Subject:</b> ${subject || '—'}</div><div><b>Class:</b> ${cls || '—'}</div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="approveTeacherRegistration(${JSON.stringify(uid)})" class="flex-1 min-w-[120px] bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-extrabold"><i class="fa-solid fa-check"></i> Approve Teacher</button>
+                            <button onclick="rejectTeacherRegistration(${JSON.stringify(uid)})" class="flex-1 min-w-[100px] bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl font-extrabold"><i class="fa-solid fa-xmark"></i> Reject</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                console.error('Load teacher approvals:', err);
+                container.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700"><b>Teacher requests लोड नहीं हुए।</b><br>${escapeTeacherHtml(err.message || 'Firestore permission error')}<br><span class="text-xs">Firestore Rules में teacher_profiles collection पढ़ने और अपडेट करने की अनुमति जाँचें।</span></div>`;
+            }
+        }
+
+        async function approveTeacherRegistration(uid) {
+            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster शिक्षक को approve कर सकता है।');
+            if (!confirm('क्या आप इस शिक्षक का रजिस्ट्रेशन Approve करना चाहते हैं?')) return;
+            try {
+                await db.collection('teacher_profiles').doc(uid).update({
+                    status: 'APPROVED',
+                    approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    approvedBy: auth.currentUser.email
+                });
+                showUniquePopup('success', 'Teacher Approved', 'शिक्षक का रजिस्ट्रेशन सफलतापूर्वक Approve हो गया है।');
+                await renderTeacherApprovals();
+            } catch (err) { console.error(err); alert('Approve नहीं हुआ: ' + (err.message || 'Firestore error')); }
+        }
+
+        async function rejectTeacherRegistration(uid) {
+            if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) return alert('केवल अधिकृत Headmaster आवेदन reject कर सकता है।');
+            if (!confirm('क्या आप इस शिक्षक का आवेदन Reject करना चाहते हैं?')) return;
+            try {
+                await db.collection('teacher_profiles').doc(uid).update({
+                    status: 'REJECTED',
+                    rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    rejectedBy: auth.currentUser.email
+                });
+                showUniquePopup('success', 'Request Rejected', 'शिक्षक का आवेदन Reject कर दिया गया है।');
+                await renderTeacherApprovals();
+            } catch (err) { console.error(err); alert('Reject नहीं हुआ: ' + (err.message || 'Firestore error')); }
+        }
+
         function renderStudentApprovalRequests() {
             const container = document.getElementById('admin-student-approval-list');
             const cf = document.getElementById('admin-class-filter-select').value;
