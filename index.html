@@ -1326,11 +1326,19 @@
     const el = document.getElementById('admin-leave-list');
     if (!el) return;
     el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-4 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
-          <div><b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b> <span class="text-indigo-600 font-bold">(${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')})</span><div class="text-slate-600 mt-1">${escapeTeacherHtml(l.reason||'')}</div></div>
-          <div class="flex gap-2">
-            <button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black">Approve</button>
-            <button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black">Reject</button>
+      ? pending.map(({ l, realIndex }) => `<div class="p-4 border-2 border-violet-100 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-violet-100 text-violet-900 font-black px-2.5 py-0.5 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-LV')}</span>
+              <b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b>
+              ${l.className ? `<span class="text-slate-500 font-bold">(${escapeTeacherHtml(l.className)}${l.roll ? ' · Roll ' + escapeTeacherHtml(l.roll) : ''})</span>` : ''}
+            </div>
+            <div class="text-indigo-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
+            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${escapeTeacherHtml(l.reason||'')}</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button>
+            <button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
           </div>
         </div>`).join('')
       : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग student leave नहीं है।</div>';
@@ -1357,11 +1365,18 @@
     const el = document.getElementById('admin-teacher-leave-list');
     if (!el) return;
     el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-4 border border-slate-200 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-2">
-          <div><b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b> <span class="text-amber-600 font-bold">(${escapeTeacherHtml(l.fromDate||'')} - ${escapeTeacherHtml(l.toDate||'')})</span><div class="text-slate-600 mt-1">${escapeTeacherHtml(l.reason||'')}</div></div>
-          <div class="flex gap-2">
-            <button onclick="approveTeacherLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black">Approve</button>
-            <button onclick="rejectTeacherLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black">Reject</button>
+      ? pending.map(({ l, realIndex }) => `<div class="p-4 border-2 border-amber-100 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-amber-100 text-amber-900 font-black px-2.5 py-0.5 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-TCH')}</span>
+              <b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b>
+            </div>
+            <div class="text-amber-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
+            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${escapeTeacherHtml(l.reason||'')}</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="approveTeacherLeave(${realIndex})" class="glow-btn-emerald text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button>
+            <button onclick="rejectTeacherLeave(${realIndex})" class="glow-btn-rose text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
           </div>
         </div>`).join('')
       : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग teacher leave नहीं है।</div>';
@@ -1463,11 +1478,22 @@
   async function syncHeadCloud() {
     if (!auth.currentUser) return;
     try {
-      const data = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && LOCAL_PREFIXES.some(p => k.startsWith(p))) data[k] = localStorage.getItem(k);
-      }
+      const data = {
+        smart_school_students: JSON.stringify(students),
+        smart_school_attendance: JSON.stringify(attendanceRecords),
+        sps_pending_requests: JSON.stringify(pendingRequests),
+        sps_student_leaves: JSON.stringify(studentLeaveRequests),
+        sps_teacher_leaves: JSON.stringify(teacherLeaveRequests),
+        sps_student_approvals: JSON.stringify(studentApprovalRequests),
+        sps_student_complaints: JSON.stringify(studentComplaints),
+        sps_school_circulars: JSON.stringify(schoolCirculars),
+        sps_absent_call_records: JSON.stringify(absentCallRecords),
+        sps_edit_limits: JSON.stringify(editLimits),
+        sps_extended_time_limits: JSON.stringify(extendedTimeLimits)
+      };
+      Object.entries(data).forEach(([k, v]) => {
+        try { localStorage.setItem(k, v); } catch (e) {}
+      });
       await db.doc(SCHOOL_DOC).set({
         schoolName: 'Smart Public School Andharkotha',
         data,
@@ -1481,24 +1507,38 @@
   window.syncHeadCloud = syncHeadCloud;
 
   let cloudUnsubscribe = null;
+  function parseCloudArr(val, fallback = []) {
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'string' && val.trim()) {
+      try { return JSON.parse(val) || fallback; } catch (e) { return fallback; }
+    }
+    return fallback;
+  }
+  function parseCloudObj(val, fallback = {}) {
+    if (val && typeof val === 'object' && !Array.isArray(val)) return val;
+    if (typeof val === 'string' && val.trim()) {
+      try { return JSON.parse(val) || fallback; } catch (e) { return fallback; }
+    }
+    return fallback;
+  }
   function applyCloudPayload(d) {
     if (!d) return;
+    students = parseCloudArr(d.smart_school_students, []);
+    attendanceRecords = parseCloudObj(d.smart_school_attendance, {});
+    pendingRequests = parseCloudArr(d.sps_pending_requests, []);
+    studentLeaveRequests = parseCloudArr(d.sps_student_leaves, []);
+    teacherLeaveRequests = parseCloudArr(d.sps_teacher_leaves, []);
+    studentApprovalRequests = parseCloudArr(d.sps_student_approvals, []);
+    studentComplaints = parseCloudArr(d.sps_student_complaints, []);
+    schoolCirculars = parseCloudArr(d.sps_school_circulars, []);
+    absentCallRecords = parseCloudObj(d.sps_absent_call_records, {});
+    editLimits = parseCloudObj(d.sps_edit_limits, {});
+    extendedTimeLimits = parseCloudObj(d.sps_extended_time_limits, {});
     Object.entries(d).forEach(([k, v]) => {
       if (LOCAL_PREFIXES.some(p => k.startsWith(p)) && typeof v === 'string') {
-        localStorage.setItem(k, v);
+        try { localStorage.setItem(k, v); } catch (e) {}
       }
     });
-    students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
-    attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
-    pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
-    studentLeaveRequests = JSON.parse(localStorage.getItem('sps_student_leaves')) || [];
-    teacherLeaveRequests = JSON.parse(localStorage.getItem('sps_teacher_leaves')) || [];
-    studentApprovalRequests = JSON.parse(localStorage.getItem('sps_student_approvals')) || [];
-    studentComplaints = JSON.parse(localStorage.getItem('sps_student_complaints')) || [];
-    schoolCirculars = JSON.parse(localStorage.getItem('sps_school_circulars')) || [];
-    absentCallRecords = JSON.parse(localStorage.getItem('sps_absent_call_records')) || {};
-    editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
-    extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
   }
 
   function startRealtimeCloudListener() {
