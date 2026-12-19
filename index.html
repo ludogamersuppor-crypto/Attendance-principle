@@ -888,7 +888,7 @@
 
     const pendingComplaints = studentComplaints.filter(c => c.status === 'PENDING').length;
     const pendingExtReqs = pendingRequests.filter(r => r.status === 'PENDING' || !r.status).length;
-    const pendingStudentLeaves = studentLeaveRequests.filter(l => l.status === 'PENDING').length;
+    const pendingStudentLeaves = studentLeaveRequests.filter(l => ['PENDING_CT','PENDING'].includes(String(l.status||'').toUpperCase())).length;
 
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
     set('hm-card-total', studentApprovalRequests.length);
@@ -1403,9 +1403,9 @@
     if (!el) return;
     const all = studentLeaveRequests.map((l, realIndex) => ({l, realIndex})).sort((a,b) => (b.l.appliedTimestamp||0)-(a.l.appliedTimestamp||0));
     el.innerHTML = all.length ? all.map(({l,realIndex}) => {
-      const status = String(l.status || 'PENDING').toUpperCase();
+      const status = String(l.status || 'PENDING_CT').toUpperCase();
       const statusClass = status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800';
-      const actions = status === 'PENDING' ? `<button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button><button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : '';
+      const actions = status === 'PENDING_CT' || status === 'PENDING' ? `<span class="text-amber-800 bg-amber-100 px-3 py-2 rounded-xl font-black text-xs">Waiting for Class Teacher Verification</span>` : '';
       return `<article class="p-4 border border-violet-100 rounded-2xl text-xs bg-white shadow-sm space-y-3">
         <div class="flex flex-wrap justify-between items-start gap-2">
           <div><span class="inline-block bg-violet-100 text-violet-900 font-black px-2.5 py-1 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-LV')}</span>
@@ -1417,7 +1417,7 @@
         <div class="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-wrap">${escapeTeacherHtml(l.reason||'')}</div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[10px] text-slate-400">Submitted: ${escapeTeacherHtml(l.appliedOn||'-')}</span>
-          <div class="flex flex-wrap gap-2">${status==='APPROVED'?`<button onclick="printHeadmasterLeave(${realIndex},'student')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button>`:''}${actions}</div>
+          <div class="flex flex-wrap gap-2">${status==='APPROVED' && l.classTeacherVerified === true ?`<button onclick="printHeadmasterLeave(${realIndex},'student')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button>`:''}${actions}</div>
         </div>
       </article>`;
     }).join('') : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">अभी कोई Student Leave Application नहीं आई है।</div>';
@@ -1425,7 +1425,7 @@
   window.printHeadmasterLeave = function(index, kind) {
     const item = kind === 'teacher' ? teacherLeaveRequests[index] : studentLeaveRequests[index];
     if (!item) return;
-    if(String(item.status||'').toUpperCase()!=='APPROVED') return showUniquePopup('warning','अभी PDF उपलब्ध नहीं','Leave approve होने के बाद ही signed & sealed PDF डाउनलोड होगा।');
+    if(String(item.status||'').toUpperCase()!=='APPROVED' || (kind==='student' && item.classTeacherVerified !== true)) return showUniquePopup('warning','अभी PDF उपलब्ध नहीं','पहले Class Teacher verification और approval जरूरी है।');
     const esc = value => escapeTeacherHtml(value == null ? '' : String(value));
     const w = window.open('', '_blank');
     if (!w) return showUniquePopup('warning','Popup blocked','PDF बनाने के लिए browser popup allow करें।');
@@ -1435,15 +1435,9 @@
   };
 
   async function approveStudentLeave(i) {
-    const item = studentLeaveRequests[i]; if (!item) return;
-    const oldStatus = item.status; item.status='APPROVED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
-    try {
-      if (item.firestoreDocId) await db.collection('schools').doc('smart-public-school-andharkotha').collection('leaveApplications').doc(item.firestoreDocId).update({status:'APPROVED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.email});
-      else await persistHeadCloudFields({sps_student_leaves:studentLeaveRequests});
-      if(item.appNumber) { try { await db.collection('publicApplicationTracking').doc(item.appNumber).update({status:'APPROVED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp()}); } catch(trackErr) { console.warn('Public status mirror was not updated:',trackErr); } }
-      updatePendingBadges(); renderStudentLeaveRequests(); showUniquePopup('success','Leave Approved','अर्जी Firebase में approve होकर सभी portals पर sync हो गई।');
-    } catch(err) { item.status=oldStatus; showUniquePopup('error','Approve सेव नहीं हुआ',err.message||'Firestore error'); }
+    showUniquePopup('warning','Class Teacher Verification Required','छात्र की Leave Application पहले संबंधित Class Teacher Verify और Approve करेगा। उसके बाद PDF उपलब्ध होगा।');
   }
+
   async function rejectStudentLeave(i) {
     const item = studentLeaveRequests[i]; if (!item) return;
     const oldStatus = item.status; item.status='REJECTED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
