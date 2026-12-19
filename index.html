@@ -155,6 +155,20 @@
         @media (max-width: 1023px) {
             #sidebar.mobile-closed { transform: translateX(-100%); }
         }
+
+        /* ===== Premium Headmaster UI / UX refresh ===== */
+        :root { --hm-ink:#101b35; --hm-indigo:#3446a5; --hm-violet:#6d45c4; --hm-gold:#f2b84b; }
+        body { background:radial-gradient(ellipse at 12% 0%,#e7edff 0%,transparent 34%),linear-gradient(180deg,#f5f7fc,#edf1f8)!important; color:var(--hm-ink); }
+        #head-panel-wrapper header { background:linear-gradient(105deg,#101a35 0%,#26356f 58%,#3b286c 100%)!important; box-shadow:0 10px 32px rgba(15,23,42,.18)!important; }
+        #sidebar { background:linear-gradient(180deg,#fff 0%,#f8f9ff 100%)!important; border-color:#e4e8f2!important; }
+        .menu-btn { border-radius:15px!important; }
+        .menu-btn.active { background:linear-gradient(115deg,#3347a7,#7048bd)!important; box-shadow:0 9px 22px rgba(73,72,170,.22)!important; }
+        .stat-card { border-radius:20px!important; border-color:#e7eaf2!important; box-shadow:0 8px 24px rgba(22,34,66,.055)!important; }
+        .stat-card:hover { transform:translateY(-2px); box-shadow:0 14px 30px rgba(22,34,66,.10)!important; }
+        #admin-tab-home > div:first-child { background:linear-gradient(115deg,#17244a,#3e347f 62%,#6a3f91)!important; }
+        .glow-btn-indigo,.glow-btn-emerald,.glow-btn-amber,.glow-btn-rose { border-radius:13px!important; }
+        input,select,textarea { border-radius:12px!important; }
+        @media(max-width:640px){ #sidebar{width:min(86vw,320px);} main{padding:12px!important;} }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
@@ -1300,16 +1314,16 @@
   }
   window.renderAbsentCallTracker = renderAbsentCallTracker;
 
-  function publishSchoolCircular() {
-    const title = document.getElementById('circular-title').value.trim();
-    const msg = document.getElementById('circular-msg').value.trim();
-    if (!title || !msg) return showUniquePopup('warning', 'जानकारी अधूरी', 'Title और message दोनों भरें।');
-    schoolCirculars.push({ title, msg, date: getTodayDateString() });
-    localStorage.setItem('sps_school_circulars', JSON.stringify(schoolCirculars));
-    document.getElementById('circular-title').value = '';
-    document.getElementById('circular-msg').value = '';
-    syncHeadCloud(); renderSchoolCircularsList();
-    showUniquePopup('success', 'Circular Published', 'सर्कुलर सफलतापूर्वक जारी हो गया।');
+  async function publishSchoolCircular() {
+    const title=document.getElementById('circular-title').value.trim(), msg=document.getElementById('circular-msg').value.trim();
+    if(!title||!msg)return showUniquePopup('warning','जानकारी अधूरी','Title और message दोनों भरें।');
+    const previous=schoolCirculars.slice();
+    schoolCirculars.push({id:'CIR-'+Date.now(),title,msg,date:getTodayDateString(),createdBy:auth.currentUser?.email||''});
+    try {
+      await persistHeadCloudFields({sps_school_circulars:schoolCirculars});
+      document.getElementById('circular-title').value=''; document.getElementById('circular-msg').value='';
+      renderSchoolCircularsList(); showUniquePopup('success','Circular Published','नोटिस Firebase में सेव होकर सभी connected portals पर भेज दिया गया।');
+    } catch(err) { schoolCirculars=previous; showUniquePopup('error','Circular सेव नहीं हुआ',err.message||'Firestore error'); }
   }
   function renderSchoolCircularsList() {
     const el = document.getElementById('admin-circulars-list');
@@ -1322,77 +1336,95 @@
   window.renderSchoolCircularsList = renderSchoolCircularsList;
 
   function renderStudentLeaveRequests() {
-    const pending = studentLeaveRequests.map((l, realIndex) => ({ l, realIndex })).filter(x => x.l.status === 'PENDING');
     const el = document.getElementById('admin-leave-list');
     if (!el) return;
-    el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-4 border-2 border-violet-100 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="bg-violet-100 text-violet-900 font-black px-2.5 py-0.5 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-LV')}</span>
-              <b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b>
-              ${l.className ? `<span class="text-slate-500 font-bold">(${escapeTeacherHtml(l.className)}${l.roll ? ' · Roll ' + escapeTeacherHtml(l.roll) : ''})</span>` : ''}
-            </div>
-            <div class="text-indigo-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
-            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${escapeTeacherHtml(l.reason||'')}</div>
-          </div>
-          <div class="flex gap-2 shrink-0">
-            <button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button>
-            <button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
-          </div>
-        </div>`).join('')
-      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग student leave नहीं है।</div>';
+    const all = studentLeaveRequests.map((l, realIndex) => ({l, realIndex})).sort((a,b) => (b.l.appliedTimestamp||0)-(a.l.appliedTimestamp||0));
+    el.innerHTML = all.length ? all.map(({l,realIndex}) => {
+      const status = String(l.status || 'PENDING').toUpperCase();
+      const statusClass = status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800';
+      const actions = status === 'PENDING' ? `<button onclick="approveStudentLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button><button onclick="rejectStudentLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : '';
+      return `<article class="p-4 border border-violet-100 rounded-2xl text-xs bg-white shadow-sm space-y-3">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div><span class="inline-block bg-violet-100 text-violet-900 font-black px-2.5 py-1 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-LV')}</span>
+          <b class="ml-2 text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b>
+          <div class="text-slate-500 mt-1">${escapeTeacherHtml(l.className||'-')} · Roll ${escapeTeacherHtml(l.roll||'-')}</div></div>
+          <span class="${statusClass} px-3 py-1 rounded-full font-black text-[10px]">${status}</span>
+        </div>
+        <div class="text-indigo-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
+        <div class="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-wrap">${escapeTeacherHtml(l.reason||'')}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] text-slate-400">Submitted: ${escapeTeacherHtml(l.appliedOn||'-')}</span>
+          <div class="flex flex-wrap gap-2"><button onclick="printHeadmasterLeave(${realIndex},'student')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-print mr-1"></i>Print</button>${actions}</div>
+        </div>
+      </article>`;
+    }).join('') : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">अभी कोई Student Leave Application नहीं आई है।</div>';
   }
-  function approveStudentLeave(i) {
-    if (!studentLeaveRequests[i]) return;
-    studentLeaveRequests[i].status = 'APPROVED';
-    localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
-    syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
-    showUniquePopup('success', 'Leave Approved', 'Student leave approve हो गई।');
+  window.printHeadmasterLeave = function(index, kind) {
+    const item = kind === 'teacher' ? teacherLeaveRequests[index] : studentLeaveRequests[index];
+    if (!item) return;
+    const esc = value => escapeTeacherHtml(value == null ? '' : String(value));
+    const w = window.open('', '_blank');
+    if (!w) return showUniquePopup('warning','Popup blocked','Print करने के लिए browser popup allow करें।');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(item.appNumber||'Leave Application')}</title><style>body{font-family:Arial,sans-serif;padding:36px;color:#172033;line-height:1.65}.head{text-align:center;border-bottom:2px solid #172033;padding-bottom:14px;margin-bottom:24px}h1{font-size:22px;margin:0}.muted{color:#64748b;font-size:12px}.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:18px 0}.status{font-weight:800}.sign{margin-top:70px;display:flex;justify-content:space-between}@media print{button{display:none}}</style></head><body><div class="head"><h1>SMART PUBLIC SCHOOL</h1><div>Andharkotha, Gumani</div><div class="muted">Official Leave Application</div></div><p><b>Application No:</b> ${esc(item.appNumber||'-')}</p><p><b>Applicant:</b> ${esc(item.name||'-')}</p>${kind==='student'?`<p><b>Class / Roll:</b> ${esc(item.className||'-')} / ${esc(item.roll||'-')}</p>`:''}<p><b>Leave period:</b> ${esc(item.fromDate||'-')} to ${esc(item.toDate||'-')}</p><p><b>Reason:</b></p><div class="box">${esc(item.reason||'-')}</div><p class="status">Current Status: ${esc(item.status||'PENDING')}</p><p class="muted">Submitted: ${esc(item.appliedOn||'-')}</p><div class="sign"><span>Applicant Signature</span><span>Headmaster Signature</span></div><button onclick="window.print()">Print Application</button></body></html>`);
+    w.document.close();
+  };
+
+  async function approveStudentLeave(i) {
+    const item = studentLeaveRequests[i]; if (!item) return;
+    const oldStatus = item.status; item.status='APPROVED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
+    try {
+      if (item.firestoreDocId) await db.collection('schools').doc('smart-public-school-andharkotha').collection('leaveApplications').doc(item.firestoreDocId).update({status:'APPROVED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.email});
+      else await persistHeadCloudFields({sps_student_leaves:studentLeaveRequests});
+      updatePendingBadges(); renderStudentLeaveRequests(); showUniquePopup('success','Leave Approved','अर्जी Firebase में approve होकर सभी portals पर sync हो गई।');
+    } catch(err) { item.status=oldStatus; showUniquePopup('error','Approve सेव नहीं हुआ',err.message||'Firestore error'); }
   }
-  function rejectStudentLeave(i) {
-    if (!studentLeaveRequests[i]) return;
-    studentLeaveRequests[i].status = 'REJECTED';
-    localStorage.setItem('sps_student_leaves', JSON.stringify(studentLeaveRequests));
-    syncHeadCloud(); updatePendingBadges(); renderStudentLeaveRequests();
+  async function rejectStudentLeave(i) {
+    const item = studentLeaveRequests[i]; if (!item) return;
+    const oldStatus = item.status; item.status='REJECTED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
+    try {
+      if (item.firestoreDocId) await db.collection('schools').doc('smart-public-school-andharkotha').collection('leaveApplications').doc(item.firestoreDocId).update({status:'REJECTED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.email});
+      else await persistHeadCloudFields({sps_student_leaves:studentLeaveRequests});
+      updatePendingBadges(); renderStudentLeaveRequests(); showUniquePopup('success','Leave Rejected','अर्जी Firebase में reject होकर sync हो गई।');
+    } catch(err) { item.status=oldStatus; showUniquePopup('error','Reject सेव नहीं हुआ',err.message||'Firestore error'); }
   }
   window.renderStudentLeaveRequests = renderStudentLeaveRequests;
   window.approveStudentLeave = approveStudentLeave;
   window.rejectStudentLeave = rejectStudentLeave;
 
   function renderTeacherLeaveRequests() {
-    const pending = teacherLeaveRequests.map((l, realIndex) => ({ l, realIndex })).filter(x => x.l.status === 'PENDING');
     const el = document.getElementById('admin-teacher-leave-list');
     if (!el) return;
-    el.innerHTML = pending.length
-      ? pending.map(({ l, realIndex }) => `<div class="p-4 border-2 border-amber-100 rounded-2xl text-xs bg-white shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="bg-amber-100 text-amber-900 font-black px-2.5 py-0.5 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-TCH')}</span>
-              <b class="text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b>
-            </div>
-            <div class="text-amber-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
-            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${escapeTeacherHtml(l.reason||'')}</div>
-          </div>
-          <div class="flex gap-2 shrink-0">
-            <button onclick="approveTeacherLeave(${realIndex})" class="glow-btn-emerald text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button>
-            <button onclick="rejectTeacherLeave(${realIndex})" class="glow-btn-rose text-white px-4 py-2.5 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
-          </div>
-        </div>`).join('')
-      : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">कोई पेंडिंग teacher leave नहीं है।</div>';
+    const all = teacherLeaveRequests.map((l, realIndex) => ({l,realIndex})).sort((a,b) => (b.l.appliedTimestamp||0)-(a.l.appliedTimestamp||0));
+    el.innerHTML = all.length ? all.map(({l,realIndex}) => {
+      const status = String(l.status || 'PENDING').toUpperCase();
+      const statusClass = status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800';
+      const actions = status === 'PENDING' ? `<button onclick="approveTeacherLeave(${realIndex})" class="glow-btn-emerald text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-check mr-1"></i>Approve</button><button onclick="rejectTeacherLeave(${realIndex})" class="glow-btn-rose text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : '';
+      return `<article class="p-4 border border-amber-100 rounded-2xl text-xs bg-white shadow-sm space-y-3">
+        <div class="flex flex-wrap justify-between items-start gap-2"><div><span class="inline-block bg-amber-100 text-amber-900 font-black px-2.5 py-1 rounded-lg text-[10px]">${escapeTeacherHtml(l.appNumber||'APP-TCH')}</span><b class="ml-2 text-sm text-slate-900">${escapeTeacherHtml(l.name||'')}</b></div><span class="${statusClass} px-3 py-1 rounded-full font-black text-[10px]">${status}</span></div>
+        <div class="text-amber-700 font-bold">अवधि: ${escapeTeacherHtml(l.fromDate||'-')} से ${escapeTeacherHtml(l.toDate||'-')}</div>
+        <div class="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-wrap">${escapeTeacherHtml(l.reason||'')}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] text-slate-400">Submitted: ${escapeTeacherHtml(l.appliedOn||'-')}</span><div class="flex flex-wrap gap-2"><button onclick="printHeadmasterLeave(${realIndex},'teacher')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-black text-xs"><i class="fa-solid fa-print mr-1"></i>Print</button>${actions}</div></div>
+      </article>`;
+    }).join('') : '<div class="text-slate-400 font-bold py-10 text-center bg-white rounded-3xl border border-dashed">अभी कोई Teacher Leave Application नहीं आई है।</div>';
   }
-  function approveTeacherLeave(i) {
-    if (!teacherLeaveRequests[i]) return;
-    teacherLeaveRequests[i].status = 'APPROVED';
-    localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
-    syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
-    showUniquePopup('success', 'Teacher Leave Approved', 'Teacher leave approve हो गई।');
+
+  async function approveTeacherLeave(i) {
+    const item=teacherLeaveRequests[i]; if(!item)return;
+    const oldStatus=item.status; item.status='APPROVED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
+    try {
+      if (item.firestoreDocId) await db.collection('schools').doc('smart-public-school-andharkotha').collection('teacherLeaveApplications').doc(item.firestoreDocId).update({status:'APPROVED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.email});
+      else await persistHeadCloudFields({sps_teacher_leaves:teacherLeaveRequests});
+      updatePendingBadges(); renderTeacherLeaveRequests(); showUniquePopup('success','Teacher Leave Approved','शिक्षक की अर्जी Firebase में approve होकर sync हो गई।');
+    } catch(err) { item.status=oldStatus; showUniquePopup('error','Approve सेव नहीं हुआ',err.message||'Firestore error'); }
   }
-  function rejectTeacherLeave(i) {
-    if (!teacherLeaveRequests[i]) return;
-    teacherLeaveRequests[i].status = 'REJECTED';
-    localStorage.setItem('sps_teacher_leaves', JSON.stringify(teacherLeaveRequests));
-    syncHeadCloud(); updatePendingBadges(); renderTeacherLeaveRequests();
+  async function rejectTeacherLeave(i) {
+    const item=teacherLeaveRequests[i]; if(!item)return;
+    const oldStatus=item.status; item.status='REJECTED'; item.reviewedAt=Date.now(); item.reviewedBy=auth.currentUser?.email||'';
+    try {
+      if (item.firestoreDocId) await db.collection('schools').doc('smart-public-school-andharkotha').collection('teacherLeaveApplications').doc(item.firestoreDocId).update({status:'REJECTED',reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.email});
+      else await persistHeadCloudFields({sps_teacher_leaves:teacherLeaveRequests});
+      updatePendingBadges(); renderTeacherLeaveRequests(); showUniquePopup('success','Teacher Leave Rejected','अर्जी Firebase में reject होकर sync हो गई।');
+    } catch(err) { item.status=oldStatus; showUniquePopup('error','Reject सेव नहीं हुआ',err.message||'Firestore error'); }
   }
   window.renderTeacherLeaveRequests = renderTeacherLeaveRequests;
   window.approveTeacherLeave = approveTeacherLeave;
@@ -1506,6 +1538,59 @@
   }
   window.syncHeadCloud = syncHeadCloud;
 
+
+  let cloudStudentLeaveUnsub = null, cloudTeacherLeaveUnsub = null;
+  function mergeHeadLeaveCollection(kind, docs) {
+    const isStudent = kind === 'student';
+    const current = isStudent ? studentLeaveRequests : teacherLeaveRequests;
+    const mergedMap = new Map();
+    current.filter(x => !x.firestoreDocId).forEach(x => mergedMap.set(x.id || x.appNumber, x));
+    docs.forEach(x => mergedMap.set(x.id || x.appNumber, x));
+    const merged = Array.from(mergedMap.values());
+    if (isStudent) {
+      studentLeaveRequests = merged;
+      try { localStorage.setItem('sps_student_leaves', JSON.stringify(merged)); } catch(e) {}
+      renderStudentLeaveRequests();
+    } else {
+      teacherLeaveRequests = merged;
+      try { localStorage.setItem('sps_teacher_leaves', JSON.stringify(merged)); } catch(e) {}
+      renderTeacherLeaveRequests();
+    }
+    updatePendingBadges();
+  }
+  function startHeadLeaveCollectionListeners() {
+    const schoolRef = db.collection('schools').doc('smart-public-school-andharkotha');
+    if (typeof cloudStudentLeaveUnsub === 'function') cloudStudentLeaveUnsub();
+    if (typeof cloudTeacherLeaveUnsub === 'function') cloudTeacherLeaveUnsub();
+    cloudStudentLeaveUnsub = schoolRef.collection('leaveApplications').onSnapshot(snap => {
+      mergeHeadLeaveCollection('student', snap.docs.map(doc => ({...doc.data(), firestoreDocId:doc.id})));
+    }, err => {
+      console.error('Student leave collection listener:', err);
+      showUniquePopup('error','Leave data load failed',err.message || 'Firestore read permission denied.');
+    });
+    cloudTeacherLeaveUnsub = schoolRef.collection('teacherLeaveApplications').onSnapshot(snap => {
+      mergeHeadLeaveCollection('teacher', snap.docs.map(doc => ({...doc.data(), firestoreDocId:doc.id})));
+    }, err => {
+      console.error('Teacher leave collection listener:', err);
+      showUniquePopup('error','Teacher leave load failed',err.message || 'Firestore read permission denied.');
+    });
+  }
+
+  // Save only changed fields in the shared Firestore document. This prevents
+  // one portal from overwriting fields maintained by the other portal.
+  async function persistHeadCloudFields(fields) {
+    if (!auth.currentUser || (auth.currentUser.email || '').toLowerCase() !== AUTHORIZED_HEAD_EMAIL.toLowerCase()) throw new Error('Authorized Headmaster login required.');
+    const payload = {};
+    Object.entries(fields || {}).forEach(([key, value]) => payload[key] = typeof value === 'string' ? value : JSON.stringify(value));
+    await db.doc(SCHOOL_DOC).set({
+      schoolName:'Smart Public School Andharkotha', data:payload,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp(), updatedBy:auth.currentUser.email
+    }, { merge:true });
+    Object.entries(payload).forEach(([key,value]) => { try { localStorage.setItem(key,value); } catch(e){} });
+    return true;
+  }
+  window.persistHeadCloudFields = persistHeadCloudFields;
+
   let cloudUnsubscribe = null;
   function parseCloudArr(val, fallback = []) {
     if (Array.isArray(val)) return val;
@@ -1563,8 +1648,8 @@
   async function pullCloudData() {
     if (!auth.currentUser) return;
     try {
-      const snap = await db.doc(SCHOOL_DOC).get();
-      if (snap.exists && snap.data()?.data) {
+      const snap = await db.doc(SCHOOL_DOC).get({ source: 'server' }).catch(() => db.doc(SCHOOL_DOC).get());
+      if (snap && snap.exists && snap.data()?.data) {
         applyCloudPayload(snap.data().data);
       }
     } catch (e) {
@@ -1602,6 +1687,7 @@
         document.getElementById('head-panel-wrapper').classList.remove('hidden');
         await pullCloudData();
         startRealtimeCloudListener();
+        startHeadLeaveCollectionListeners();
         populateAdminClassFilterDropdown();
         updatePendingBadges();
         switchAdminTab('home');
@@ -1614,6 +1700,9 @@
         renderTeacherLeaveRequests();
         renderAdminRequests();
       } else {
+        if (typeof cloudStudentLeaveUnsub === 'function') cloudStudentLeaveUnsub();
+        if (typeof cloudTeacherLeaveUnsub === 'function') cloudTeacherLeaveUnsub();
+        cloudStudentLeaveUnsub = cloudTeacherLeaveUnsub = null;
         if (user) {
           await auth.signOut();
           if (msgEl) {
