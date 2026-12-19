@@ -160,6 +160,24 @@
         .glow-btn-indigo,.glow-btn-emerald,.glow-btn-amber,.glow-btn-rose { border-radius:13px!important; }
         input,select,textarea { border-radius:12px!important; }
         @media(max-width:640px){ #sidebar{width:min(86vw,320px);} main{padding:12px!important;} }
+        /* Headmaster Command Dashboard refresh */
+        #admin-tab-home{max-width:1440px!important;}
+        #admin-tab-home .hm-welcome{background:linear-gradient(112deg,#101a35 0%,#263a78 52%,#6843a0 100%);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 42px rgba(26,37,78,.20);}
+        #admin-tab-home .hm-section{background:rgba(255,255,255,.86);border:1px solid #e5eaf3;border-radius:22px;padding:16px;box-shadow:0 8px 26px rgba(24,39,75,.045);}
+        #admin-tab-home .hm-section-title{font-size:12px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#52617d;display:flex;align-items:center;gap:9px;margin-bottom:13px;}
+        #admin-tab-home .hm-kpi{position:relative;overflow:hidden;background:#fff;border:1px solid #e7ebf3;border-radius:19px;padding:15px;box-shadow:0 5px 17px rgba(18,35,70,.045);}
+        #admin-tab-home .hm-kpi:after{content:'';position:absolute;width:72px;height:72px;border-radius:50%;right:-25px;top:-28px;background:var(--kpi-tint,#eef2ff);opacity:.85;}
+        #admin-tab-home .hm-kpi .hm-kpi-value{font-size:27px;line-height:1.1;font-weight:950;color:#17213b;margin-top:7px;position:relative;z-index:1;}
+        #admin-tab-home .hm-kpi .hm-kpi-label{font-size:10px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:#64748b;position:relative;z-index:1;}
+        #admin-tab-home .hm-kpi .hm-kpi-icon{width:35px;height:35px;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;}
+        #admin-tab-home .hm-table-wrap{overflow:auto;border:1px solid #e8edf4;border-radius:16px;}
+        #admin-tab-home .hm-table{width:100%;border-collapse:collapse;min-width:560px;font-size:12px;}
+        #admin-tab-home .hm-table th{background:#f5f7fb;color:#63708a;text-align:left;padding:11px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}
+        #admin-tab-home .hm-table td{padding:11px 12px;border-top:1px solid #edf0f5;color:#334155;}
+        #admin-tab-home .hm-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:850;white-space:nowrap;}
+        #admin-tab-home .hm-action{border:1px solid #e3e8f2;background:#fff;border-radius:12px;padding:9px 12px;font-size:11px;font-weight:850;color:#34436a;}
+        #admin-tab-home .hm-action:hover{background:#f5f7ff;border-color:#cdd5ed;}
+        @media(max-width:640px){#admin-tab-home .hm-section{padding:12px;border-radius:18px}#admin-tab-home .hm-kpi{padding:12px}#admin-tab-home .hm-kpi .hm-kpi-value{font-size:23px}}
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
@@ -381,89 +399,74 @@
             <main class="flex-1 min-w-0 p-3 sm:p-6 overflow-y-auto">
                 <!-- 1. HOME OVERVIEW -->
                 <section id="admin-tab-home" class="space-y-5 max-w-6xl mx-auto">
-                    <div class="bg-gradient-to-r from-indigo-900 via-violet-900 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <span class="text-[10px] font-black uppercase tracking-widest text-amber-300">Welcome Back</span>
-                            <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">Headmaster Dashboard</h2>
-                            <p class="text-xs text-indigo-200 mt-1">यहाँ से सभी Active / Pending / Rejected छात्रों व शिक्षकों को एक क्लिक में मैनेज करें।</p>
+                    <div class="hm-welcome rounded-[26px] p-5 sm:p-7 text-white flex flex-wrap items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[10px] font-black tracking-widest text-amber-200 uppercase"><i class="fa-solid fa-shield-halved"></i> School Administration</div>
+                            <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-3">Headmaster Command Center</h2>
+                            <p class="text-xs sm:text-sm text-indigo-100/90 mt-1">स्कूल की उपस्थिति, शिक्षक, छात्र और सभी प्रशासनिक कार्य एक ही जगह।</p>
+                            <p class="text-[11px] text-indigo-200 mt-3"><i class="fa-regular fa-calendar mr-1"></i><span id="hm-today-label">आज</span> <span class="mx-2 text-white/30">|</span><i class="fa-regular fa-clock mr-1"></i><span id="hm-live-clock">--:--:--</span></p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="switchAdminTab('teacher-approvals')" class="glow-btn-emerald px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2">
-                                <i class="fa-solid fa-chalkboard-user"></i> Teachers Panel
-                            </button>
-                            <button onclick="switchAdminTab('student-approvals')" class="glow-btn-indigo px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2">
-                                <i class="fa-solid fa-user-graduate"></i> Students Panel
-                            </button>
+                            <button onclick="switchAdminTab('teacher-approvals')" class="bg-white text-indigo-950 px-4 py-3 rounded-xl text-xs font-black shadow-lg"><i class="fa-solid fa-chalkboard-user mr-1"></i> Teachers</button>
+                            <button onclick="switchAdminTab('student-approvals')" class="bg-amber-300 text-slate-950 px-4 py-3 rounded-xl text-xs font-black shadow-lg"><i class="fa-solid fa-user-graduate mr-1"></i> Students</button>
                         </div>
                     </div>
 
-                    <!-- STUDENT STATS -->
-                    <div>
-                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
-                            <i class="fa-solid fa-user-graduate text-indigo-600"></i> Student Overview
-                        </h3>
+                    <div class="hm-section">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h3 class="hm-section-title mb-0"><i class="fa-solid fa-chart-pie text-indigo-600"></i> Attendance Snapshot</h3><div class="flex items-center gap-2"><input type="date" id="hm-att-date-picker" onchange="renderAttendanceOverview()" class="border border-slate-200 bg-white px-3 py-2 text-xs font-bold"><button class="hm-action" onclick="renderAttendanceOverview()"><i class="fa-solid fa-rotate mr-1"></i> Update</button></div></div>
+                        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                            <div class="hm-kpi" style="--kpi-tint:#dbeafe"><div class="hm-kpi-icon bg-blue-100 text-blue-700"><i class="fa-solid fa-user-graduate"></i></div><div class="hm-kpi-label mt-2">Students Present</div><div id="hm-att-student-present" class="hm-kpi-value">0</div><div id="hm-att-student-total" class="text-[10px] text-slate-400 mt-1">कुल 0 Active</div></div>
+                            <div class="hm-kpi" style="--kpi-tint:#fee2e2"><div class="hm-kpi-icon bg-rose-100 text-rose-700"><i class="fa-solid fa-user-xmark"></i></div><div class="hm-kpi-label mt-2">Students Absent</div><div id="hm-att-student-absent" class="hm-kpi-value">0</div><div class="text-[10px] text-slate-400 mt-1">आज की दर्ज उपस्थिति</div></div>
+                            <div class="hm-kpi" style="--kpi-tint:#d1fae5"><div class="hm-kpi-icon bg-emerald-100 text-emerald-700"><i class="fa-solid fa-person-chalkboard"></i></div><div class="hm-kpi-label mt-2">Teachers Present</div><div id="hm-att-teacher-present" class="hm-kpi-value">0</div><div id="hm-att-teacher-total" class="text-[10px] text-slate-400 mt-1">कुल 0 Active</div></div>
+                            <div class="hm-kpi" style="--kpi-tint:#fef3c7"><div class="hm-kpi-icon bg-amber-100 text-amber-700"><i class="fa-solid fa-user-clock"></i></div><div class="hm-kpi-label mt-2">Teachers Not Checked-in</div><div id="hm-att-teacher-notin" class="hm-kpi-value">0</div><div class="text-[10px] text-slate-400 mt-1">आज Arrival दर्ज नहीं</div></div>
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-3 mt-3">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3"><div class="flex justify-between text-[11px] font-bold text-slate-600"><span>Student Attendance Completion</span><span id="hm-student-att-percent">0%</span></div><div class="h-2 bg-slate-200 rounded-full mt-2 overflow-hidden"><div id="hm-student-att-bar" class="h-full bg-blue-600 rounded-full" style="width:0%"></div></div></div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3"><div class="flex justify-between text-[11px] font-bold text-slate-600"><span>Teacher Arrival Completion</span><span id="hm-teacher-att-percent">0%</span></div><div class="h-2 bg-slate-200 rounded-full mt-2 overflow-hidden"><div id="hm-teacher-att-bar" class="h-full bg-emerald-600 rounded-full" style="width:0%"></div></div></div>
+                        </div>
+                        <p id="hm-attendance-note" class="text-[10px] text-slate-400 mt-3">उपस्थिति का डेटा मुख्य पोर्टल से सिंक होने पर यहाँ दिखेगा।</p>
+                    </div>
+
+                    <div class="grid xl:grid-cols-2 gap-4">
+                        <div class="hm-section">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="hm-section-title mb-0"><i class="fa-solid fa-user-graduate text-blue-600"></i> Student Attendance Details</h3><span id="hm-student-att-date" class="text-[10px] font-bold text-slate-400"></span></div>
+                            <div class="flex gap-2 mb-3"><select id="hm-att-class-filter" onchange="renderAttendanceOverview()" class="flex-1 border border-slate-200 bg-white px-3 py-2 text-xs font-bold"><option value="ALL">All Classes</option></select><select id="hm-att-status-filter" onchange="renderAttendanceOverview()" class="border border-slate-200 bg-white px-3 py-2 text-xs font-bold"><option value="ALL">All Status</option><option value="Present">Present</option><option value="Absent">Absent</option><option value="Half-Day">Half-Day</option></select></div>
+                            <div class="hm-table-wrap"><table class="hm-table"><thead><tr><th>Student</th><th>Class / Roll</th><th>Status</th><th>Student Check-in Time</th></tr></thead><tbody id="hm-student-attendance-rows"><tr><td colspan="4" class="text-center text-slate-400">लोड हो रहा है...</td></tr></tbody></table></div>
+                            <p class="text-[10px] text-slate-400 mt-2">नोट: मौजूदा छात्र Attendance सिस्टम केवल Present/Absent/Half-Day सेव करता है; छात्र का अलग check-in time उपलब्ध नहीं है।</p>
+                        </div>
+                        <div class="hm-section">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="hm-section-title mb-0"><i class="fa-solid fa-person-chalkboard text-emerald-600"></i> Teacher Arrival & Departure</h3><span id="hm-teacher-att-date" class="text-[10px] font-bold text-slate-400"></span></div>
+                            <div class="hm-table-wrap"><table class="hm-table"><thead><tr><th>Teacher</th><th>Status</th><th>Arrival</th><th>Departure</th></tr></thead><tbody id="hm-teacher-attendance-rows"><tr><td colspan="4" class="text-center text-slate-400">लोड हो रहा है...</td></tr></tbody></table></div>
+                            <p class="text-[10px] text-slate-400 mt-2">Teacher check-in/check-out का समय उसी रिकॉर्ड से दिखेगा जो शिक्षक ने मुख्य पोर्टल में दर्ज किया है।</p>
+                        </div>
+                    </div>
+
+                    <div class="hm-section">
+                        <h3 class="hm-section-title"><i class="fa-solid fa-chart-column text-violet-600"></i> School Administration Overview</h3>
                         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-blue-500">
-                                <p class="text-[10px] font-black uppercase text-blue-600">Total Requests</p>
-                                <h3 id="hm-card-total" class="text-2xl font-black text-slate-900 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-amber-500">
-                                <p class="text-[10px] font-black uppercase text-amber-600">Pending HM</p>
-                                <h3 id="hm-card-pending-hm" class="text-2xl font-black text-amber-700 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-purple-500">
-                                <p class="text-[10px] font-black uppercase text-purple-600">CT Fix (Returned)</p>
-                                <h3 id="hm-card-pending-ct" class="text-2xl font-black text-purple-700 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
-                                <p class="text-[10px] font-black uppercase text-emerald-600">Active Students</p>
-                                <h3 id="hm-card-approved" class="text-2xl font-black text-emerald-700 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-rose-500 col-span-2 lg:col-span-1">
-                                <p class="text-[10px] font-black uppercase text-rose-600">Rejected</p>
-                                <h3 id="hm-card-rejected" class="text-2xl font-black text-rose-700 mt-1">0</h3>
-                            </div>
+                            <div class="hm-kpi"><div class="hm-kpi-label">Total Requests</div><div id="hm-card-total" class="hm-kpi-value">0</div></div>
+                            <div class="hm-kpi"><div class="hm-kpi-label">Pending HM</div><div id="hm-card-pending-hm" class="hm-kpi-value text-amber-700">0</div></div>
+                            <div class="hm-kpi"><div class="hm-kpi-label">CT Fix / Returned</div><div id="hm-card-pending-ct" class="hm-kpi-value text-violet-700">0</div></div>
+                            <div class="hm-kpi"><div class="hm-kpi-label">Active Students</div><div id="hm-card-approved" class="hm-kpi-value text-emerald-700">0</div></div>
+                            <div class="hm-kpi"><div class="hm-kpi-label">Rejected</div><div id="hm-card-rejected" class="hm-kpi-value text-rose-700">0</div></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mt-3">
+                            <div class="rounded-xl bg-amber-50 border border-amber-100 p-3"><div class="text-[10px] font-bold text-amber-700">Pending Teachers</div><div id="tch-card-pending" class="text-xl font-black text-amber-800">0</div></div>
+                            <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3"><div class="text-[10px] font-bold text-emerald-700">Active Teachers</div><div id="tch-card-active" class="text-xl font-black text-emerald-800">0</div></div>
+                            <div class="rounded-xl bg-rose-50 border border-rose-100 p-3"><div class="text-[10px] font-bold text-rose-700">Rejected Teachers</div><div id="tch-card-rejected" class="text-xl font-black text-rose-800">0</div></div>
                         </div>
                     </div>
 
-                    <!-- TEACHER STATS -->
-                    <div>
-                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
-                            <i class="fa-solid fa-chalkboard-user text-emerald-600"></i> Teacher Overview
-                        </h3>
-                        <div class="grid grid-cols-3 gap-3">
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-amber-500">
-                                <p class="text-[10px] font-black uppercase text-amber-600">Pending Teachers</p>
-                                <h3 id="tch-card-pending" class="text-2xl font-black text-amber-700 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
-                                <p class="text-[10px] font-black uppercase text-emerald-600">Active Teachers</p>
-                                <h3 id="tch-card-active" class="text-2xl font-black text-emerald-700 mt-1">0</h3>
-                            </div>
-                            <div class="stat-card rounded-2xl p-4 border-l-4 border-l-rose-500">
-                                <p class="text-[10px] font-black uppercase text-rose-600">Rejected Teachers</p>
-                                <h3 id="tch-card-rejected" class="text-2xl font-black text-rose-700 mt-1">0</h3>
-                            </div>
+                    <div class="hm-section">
+                        <h3 class="hm-section-title"><i class="fa-solid fa-bolt text-amber-500"></i> Quick Administration</h3>
+                        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <button onclick="switchAdminTab('teacher-approvals')" class="hm-action text-left p-4"><i class="fa-solid fa-chalkboard-user text-emerald-600 text-lg block mb-2"></i><b>Teacher Management</b><span class="block text-[10px] text-slate-500 mt-1">Approve, reject और active teachers देखें</span></button>
+                            <button onclick="switchAdminTab('student-approvals')" class="hm-action text-left p-4"><i class="fa-solid fa-user-graduate text-blue-600 text-lg block mb-2"></i><b>Student Management</b><span class="block text-[10px] text-slate-500 mt-1">Applications और active students</span></button>
+                            <button onclick="switchAdminTab('leaves')" class="hm-action text-left p-4"><i class="fa-solid fa-envelope-open-text text-violet-600 text-lg block mb-2"></i><b>Leave Control</b><span class="block text-[10px] text-slate-500 mt-1">Student leave approvals</span></button>
+                            <button onclick="switchAdminTab('teacher-leaves')" class="hm-action text-left p-4"><i class="fa-solid fa-user-clock text-orange-600 text-lg block mb-2"></i><b>Teacher Leave Control</b><span class="block text-[10px] text-slate-500 mt-1">Teacher leave requests</span></button>
+                            <button onclick="switchAdminTab('requests')" class="hm-action text-left p-4"><i class="fa-solid fa-clock-rotate-left text-cyan-600 text-lg block mb-2"></i><b>Time Extension Requests</b><span class="block text-[10px] text-slate-500 mt-1">Attendance timing requests</span></button>
+                            <button onclick="switchAdminTab('complaints')" class="hm-action text-left p-4"><i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg block mb-2"></i><b>Complaints & Notices</b><span class="block text-[10px] text-slate-500 mt-1">Student complaints and school communication</span></button>
                         </div>
-                    </div>
-
-                    <!-- QUICK ACTIONS -->
-                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <button onclick="switchAdminTab('teacher-approvals')" class="stat-card text-left rounded-2xl p-5 group">
-                            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-user-check"></i></div>
-                            <div class="font-black text-sm text-slate-900">Teacher Approvals</div>
-                            <div class="text-xs text-slate-500 mt-1">Pending, Active और Rejected शिक्षकों की पूरी लिस्ट देखें</div>
-                        </button>
-                        <button onclick="switchAdminTab('student-approvals')" class="stat-card text-left rounded-2xl p-5 group">
-                            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-user-graduate"></i></div>
-                            <div class="font-black text-sm text-slate-900">Student Requests</div>
-                            <div class="text-xs text-slate-500 mt-1">Approve, CT Fix (Remark के साथ), Reject व Active Students</div>
-                        </button>
-                        <button onclick="switchAdminTab('leaves')" class="stat-card text-left rounded-2xl p-5 group">
-                            <div class="w-12 h-12 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-envelope-open-text"></i></div>
-                            <div class="font-black text-sm text-slate-900">Leaves & Time Control</div>
-                            <div class="text-xs text-slate-500 mt-1">Student/Teacher leave व Attendance time extension</div>
-                        </button>
                     </div>
                 </section>
 
@@ -671,6 +674,8 @@
 
   let students = JSON.parse(localStorage.getItem('smart_school_students')) || [];
   let attendanceRecords = JSON.parse(localStorage.getItem('smart_school_attendance')) || {};
+  let teacherAttendanceRecords = JSON.parse(localStorage.getItem('smart_school_teacher_attendance')) || {};
+  let teachers = JSON.parse(localStorage.getItem('smart_school_teachers')) || [];
   let editLimits = JSON.parse(localStorage.getItem('sps_edit_limits')) || {};
   let extendedTimeLimits = JSON.parse(localStorage.getItem('sps_extended_time_limits')) || {};
   let pendingRequests = JSON.parse(localStorage.getItem('sps_pending_requests')) || [];
@@ -690,6 +695,8 @@
   setInterval(() => {
     const el = document.getElementById('head-live-clock');
     if (el) el.innerHTML = `<i class="fa-regular fa-clock"></i> ${new Date().toLocaleTimeString()}`;
+    const homeClock = document.getElementById('hm-live-clock');
+    if (homeClock) homeClock.textContent = new Date().toLocaleTimeString('en-IN');
   }, 1000);
 
   function getTodayDateString() {
@@ -984,6 +991,7 @@
       set('tch-tab-count-rejected', cachedTeachers.REJECTED.length);
 
       renderTeacherListView();
+      renderAttendanceOverview();
     } catch (err) {
       console.error('Load teacher approvals:', err);
       container.innerHTML = `<div class="col-span-full p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700"><b>Teacher data लोड नहीं हुआ:</b> ${escapeTeacherHtml(err.message || 'Firestore permission error')}</div>`;
@@ -1287,6 +1295,71 @@
   }
   window.renderStudentComplaints = renderStudentComplaints;
   window.completeComplaint = completeComplaint;
+
+  function renderAttendanceOverview() {
+    const today = getTodayDateString();
+    const datePicker = document.getElementById('hm-att-date-picker');
+    if (datePicker && !datePicker.value) datePicker.value = today;
+    const selectedDate = datePicker?.value || today;
+    const day = attendanceRecords[selectedDate] || {};
+    const teacherDay = teacherAttendanceRecords[selectedDate] || {};
+    const activeStudents = students.filter(s => String(s.status || '').toUpperCase() === 'APPROVED');
+    const roster = teachers.length ? teachers : cachedTeachers.APPROVED.map(t => ({name:t.name,subject:t.subject,teacherId:t.teacherId}));
+    const classFilter = document.getElementById('hm-att-class-filter')?.value || 'ALL';
+    const statusFilter = document.getElementById('hm-att-status-filter')?.value || 'ALL';
+    const esc = escapeTeacherHtml;
+    const fmt = value => { if (!value) return '—'; const d = new Date(value); return isNaN(d.getTime()) ? '—' : d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}); };
+    const records = activeStudents.map(st => {
+      const key = `${st.className}_${st.roll}`;
+      const rec = day[key] || {};
+      return {st, rec, status:rec.status || 'Not Marked'};
+    });
+    const present = records.filter(x => x.status === 'Present').length;
+    const absent = records.filter(x => x.status === 'Absent').length;
+    const marked = records.filter(x => ['Present','Absent','Half-Day'].includes(x.status)).length;
+    const teacherRecords = roster.map((t,i) => {
+      const rec = teacherDay[i] || {};
+      const status = rec.status || (rec.arrivalAt ? 'Present' : 'Not Checked-in');
+      return {t,rec,status,index:i};
+    });
+    const teacherPresent = teacherRecords.filter(x => x.status === 'Present' || x.status === 'Half-Day').length;
+    const teacherArrived = teacherRecords.filter(x => !!x.rec.arrivalAt).length;
+    const set = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=String(v); };
+    set('hm-att-student-present',present); set('hm-att-student-absent',absent);
+    set('hm-att-student-total',`कुल ${activeStudents.length} Active · ${marked} Marked`);
+    set('hm-att-teacher-present',teacherPresent); set('hm-att-teacher-total',`कुल ${roster.length} Active · ${teacherArrived} Arrived`);
+    set('hm-att-teacher-notin',Math.max(0,roster.length-teacherArrived));
+    const sp=activeStudents.length?Math.round(marked/activeStudents.length*100):0;
+    const tp=roster.length?Math.round(teacherArrived/roster.length*100):0;
+    set('hm-student-att-percent',sp+'%'); set('hm-teacher-att-percent',tp+'%');
+    const sb=document.getElementById('hm-student-att-bar'); if(sb) sb.style.width=sp+'%';
+    const tb=document.getElementById('hm-teacher-att-bar'); if(tb) tb.style.width=tp+'%';
+    const dateObj=new Date(selectedDate+'T00:00:00');
+    const dateLabel=isNaN(dateObj.getTime())?selectedDate:dateObj.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    set('hm-student-att-date',dateLabel); set('hm-teacher-att-date',dateLabel);
+    set('hm-today-label',new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}));
+    const note=document.getElementById('hm-attendance-note');
+    if(note) note.textContent = marked===0 && teacherArrived===0 ? 'इस तारीख का attendance record उपलब्ध नहीं है या मुख्य पोर्टल से sync नहीं हुआ है।' : 'चुनी गई तारीख के रिकॉर्ड मुख्य पोर्टल से sync किए गए हैं।';
+    const classSelect=document.getElementById('hm-att-class-filter');
+    if(classSelect && classSelect.options.length<=1){
+      const names=[...new Set(activeStudents.map(s=>String(s.className||'').trim()).filter(Boolean))].sort();
+      classSelect.innerHTML='<option value="ALL">All Classes</option>'+names.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      classSelect.value='ALL';
+    }
+    const studentRows=records.filter(x=>(classFilter==='ALL'||String(x.st.className||'')===classFilter)&&(statusFilter==='ALL'||x.status===statusFilter));
+    const studentBody=document.getElementById('hm-student-attendance-rows');
+    if(studentBody) studentBody.innerHTML=studentRows.length?studentRows.map(({st,rec,status})=>{
+      const cls=status==='Present'?'bg-emerald-100 text-emerald-800':status==='Absent'?'bg-rose-100 text-rose-800':status==='Half-Day'?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-600';
+      return `<tr><td><b>${esc(st.name||'—')}</b></td><td>${esc(st.className||'—')} / ${esc(st.roll||'—')}</td><td><span class="hm-pill ${cls}">${esc(status)}</span></td><td>—</td></tr>`;
+    }).join(''):'<tr><td colspan="4" class="text-center text-slate-400 py-6">इस फ़िल्टर में कोई छात्र रिकॉर्ड नहीं है।</td></tr>';
+    const teacherBody=document.getElementById('hm-teacher-attendance-rows');
+    if(teacherBody) teacherBody.innerHTML=teacherRecords.length?teacherRecords.map(({t,rec,status,index})=>{
+      const arrived=!!rec.arrivalAt;
+      const cls=arrived?'bg-emerald-100 text-emerald-800':status==='Absent'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800';
+      return `<tr><td><b>${esc(t.name||rec.teacherName||('Teacher '+(index+1)))}</b><div class="text-[10px] text-slate-400">${esc(t.subject||'')}</div></td><td><span class="hm-pill ${cls}">${esc(status)}</span></td><td>${fmt(rec.arrivalAt)}</td><td>${fmt(rec.departureAt)}</td></tr>`;
+    }).join(''):'<tr><td colspan="4" class="text-center text-slate-400 py-6">Teacher roster उपलब्ध नहीं है।</td></tr>';
+  }
+  window.renderAttendanceOverview = renderAttendanceOverview;
 
   function renderAbsentCallTracker() {
     const today = getTodayDateString();
@@ -1606,6 +1679,8 @@
     if (!d) return;
     students = parseCloudArr(d.smart_school_students, []);
     attendanceRecords = parseCloudObj(d.smart_school_attendance, {});
+    teacherAttendanceRecords = parseCloudObj(d.smart_school_teacher_attendance, {});
+    teachers = parseCloudArr(d.smart_school_teachers, teachers || []);
     pendingRequests = parseCloudArr(d.sps_pending_requests, []);
     studentLeaveRequests = parseCloudArr(d.sps_student_leaves, []);
     teacherLeaveRequests = parseCloudArr(d.sps_teacher_leaves, []);
@@ -1628,6 +1703,7 @@
     cloudUnsubscribe = db.doc(SCHOOL_DOC).onSnapshot((snap) => {
       if (snap.exists && snap.data()?.data) {
         applyCloudPayload(snap.data().data);
+        renderAttendanceOverview();
         updatePendingBadges();
         renderStudentApprovalRequests();
         renderStudentComplaints();
@@ -1657,6 +1733,7 @@
     showScreenLoader();
     try {
       await pullCloudData();
+      renderAttendanceOverview();
       populateAdminClassFilterDropdown();
       updatePendingBadges();
       await renderTeacherApprovals();
@@ -1682,6 +1759,7 @@
         document.getElementById('head-signin-screen').classList.add('hidden');
         document.getElementById('head-panel-wrapper').classList.remove('hidden');
         await pullCloudData();
+        renderAttendanceOverview();
         startRealtimeCloudListener();
         startHeadLeaveCollectionListeners();
         populateAdminClassFilterDropdown();
